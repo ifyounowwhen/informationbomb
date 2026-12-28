@@ -43,10 +43,12 @@ chess-arena-plus/
     ├── core/designsystem/theme/     renk, yazı, tema
     ├── core/designsystem/component/ ChessBoard, satırlar, ekran gövdesi
     ├── core/navigation/             beş sekme ve NavHost
-    ├── domain/model/                TimeControl, BoardPosition, Opening...
+    ├── domain/model/                Move, ChessGame, BoardPosition, TimeControl...
+    ├── domain/chess/                ChessRules arayüzü ve beraberlik kuralları
     ├── domain/repository/           arayüzler
     ├── data/opening/                yerel açılış listesi
-    └── feature/{home,play,training,leaderboard,profile}/
+    ├── data/chess/, data/game/      kural kütüphanesi bağlantısı, yerel oyun kaydı
+    └── feature/{game,home,play,training,leaderboard,profile}/
 ```
 
 Şimdilik tek Gradle modülü vardır. Kod büyüdüğünde ilk ayrılacak parçalar satranç çekirdeği
@@ -58,6 +60,7 @@ Boş klasör veya iskelet önceden oluşturulmaz.
 | Modül | Yer | Sekme | Durum |
 |---|---|---|---|
 | Home | `feature/home` | Ana Sayfa | [Var] |
+| Aynı cihazda iki kişi | `feature/game` | Oyna (tam ekran) | [Var] |
 | Online Chess, Computer Chess, Private Games, Tournaments | `feature/play` altında | Oyna | [Plan], tanıtım ekranı var |
 | Chess Training | `feature/training` | Eğitim | [Plan], tanıtım ekranı var |
 | Leaderboard, XP and League | `feature/leaderboard` | Sıralama | [Plan], tanıtım ekranı var |
@@ -80,13 +83,18 @@ Tüm metinler `res/values/strings.xml` içindedir ve varsayılan dil Türkçedir
 `values-en/` gibi bir klasörle eklenir. `domain` ve `data` metin değil kimlik döndürür
 (örn. `OpeningId.SICILIAN`), çeviri arayüzde yapılır. Sunucu da hata metni değil hata kodu gönderecektir.
 
-## 5. Satranç kuralları ve Stockfish [Plan]
+## 5. Satranç kuralları ve Stockfish
 
-- Yasal hamle, FEN ve PGN için aday kütüphane chesslib'dir. Eklenmeden önce bakım durumu ve
-  dağıtım deposu kontrol edilecek, `domain` içindeki bir arayüzün arkasına alınacaktır.
-- Sunucuda aynı kuralların TypeScript karşılığı gerekir. İki taraf ortak FEN/hamle test
+- **[Var]** Yasal hamle ve SAN, `ChessRules` arayüzünün arkasındaki `io.github.wolfraam:chessgame`
+  (MIT, Maven Central) ile üretilir. chesslib yalnızca JitPack'te yayımlandığı için seçilmedi.
+- **[Var]** Beraberlik kuralları `DrawRules` içindedir; kütüphane talep edilen ve otomatik
+  beraberliği ayırmaz.
+- **[Var]** `ChessGame` değişmezdir. Her hamle FEN'den hesaplanır, geri alma önceki duruma döner.
+- **Dikkat:** Kütüphanenin PGN dışa aktarma ve açılış kitabı sınıfları Android 8–13'te bulunmayan
+  Java çağrıları kullanır. PGN aşamasında bu sınıflar doğrudan kullanılmamalı veya desugaring eklenmelidir.
+- **[Plan]** Sunucuda aynı kuralların TypeScript karşılığı gerekir. İki taraf ortak FEN/hamle test
   dosyalarıyla (perft dâhil) sınanacaktır.
-- Stockfish yerel (NDK) süreç olarak UCI ile konuşacak ve ana iş parçacığını engellemeyecektir.
+- **[Plan]** Stockfish yerel (NDK) süreç olarak UCI ile konuşacak ve ana iş parçacığını engellemeyecektir.
 
 > **[Karar] Stockfish lisansı.** Stockfish GPLv3'tür. Uygulamayla dağıtıldığında kaynak kodu sunma
 > yükümlülüğü doğar ve entegrasyon biçimine göre uygulamanın tamamını etkileyebilir. Entegrasyondan
@@ -122,7 +130,11 @@ kullanmadığı için bu katman bilerek eklenmemiştir.
 
 | Test | Kapsam |
 |---|---|
-| `TimeControlTest`, `BoardPositionTest` | alan kuralları |
+| `LibraryChessRulesTest` | tüm kurallar; python-chess ile üretilmiş 60 oyunla karşılaştırma |
+| `GameViewModelTest` | seçim, terfi, geri alma, terk, beraberlik, kayıt |
+| `LocalGameTest` | ekranda dokunarak ve sürükleyerek oynama (Robolectric) |
+| `PreferencesLocalGameRepositoryTest` | oyun kaydı |
+| `TimeControlTest`, `BoardPositionTest`, `MoveTest` | alan kuralları |
 | `LocalOpeningRepositoryTest` | veri katmanı |
 | `HomeViewModelTest` | durum üretimi, yerel tarih |
 | `ColorContrastTest` | okunabilirlik |

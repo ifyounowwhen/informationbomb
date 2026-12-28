@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chessarenaplus.app.R
+import com.chessarenaplus.app.core.designsystem.component.NavigationRow
 import com.chessarenaplus.app.core.designsystem.component.PlannedRow
 import com.chessarenaplus.app.core.designsystem.component.ScreenColumn
 import com.chessarenaplus.app.core.designsystem.component.ScreenHeader
@@ -16,11 +17,18 @@ import com.chessarenaplus.app.domain.model.RatingCategory
 import com.chessarenaplus.app.domain.model.TimeControl
 
 @Composable
-fun PlayScreen() {
+fun PlayScreen(onPlayLocalGame: () -> Unit) {
     ScreenColumn {
         ScreenHeader(stringResource(R.string.nav_play), stringResource(R.string.play_intro))
 
-        SectionTitle(stringResource(R.string.play_online_title))
+        NavigationRow(
+            icon = R.drawable.ic_two_players,
+            title = stringResource(R.string.local_game_title),
+            body = stringResource(R.string.local_game_body),
+            onClick = onPlayLocalGame,
+        )
+
+        SectionTitle(stringResource(R.string.play_online_title), Modifier.padding(top = 12.dp))
         TimeControl.presets.groupBy { it.category }.forEach { (category, controls) ->
             PlannedRow(
                 title = stringResource(category.label),

@@ -45,7 +45,7 @@ fun ChessBoard(position: BoardPosition, contentDescription: String, modifier: Mo
     }
 }
 
-private fun DrawScope.drawPiece(piece: Piece, origin: Offset, square: Float) {
+internal fun DrawScope.drawPiece(piece: Piece, origin: Offset, square: Float) {
     val shape = shapeOf(piece.type)
     val fill = if (piece.color == PieceColor.WHITE) WhitePiece else Anthracite
     val detail = if (piece.color == PieceColor.WHITE) Anthracite else Cream
@@ -58,6 +58,18 @@ private fun DrawScope.drawPiece(piece: Piece, origin: Offset, square: Float) {
                 drawPath(it, detail, style = Stroke(width = 1.3f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
+    }
+}
+
+/** Tahta dışında (alınan taşlar, terfi seçimi) tek taş gösterir. */
+@Composable
+fun PieceIcon(piece: Piece, contentDescription: String?, modifier: Modifier = Modifier) {
+    Canvas(
+        modifier
+            .aspectRatio(1f)
+            .semantics { if (contentDescription != null) this.contentDescription = contentDescription },
+    ) {
+        drawPiece(piece, Offset.Zero, size.minDimension)
     }
 }
 

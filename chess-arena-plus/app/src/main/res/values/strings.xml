@@ -46,7 +46,7 @@
     <string name="opening_kings_indian_moves">1.d4 Af6 2.c4 g6</string>
     <string name="opening_kings_indian_idea">Siyah önce merkezi bırakır, sonra g7 filiyle ona karşı saldırıya geçer.</string>
 
-    <string name="play_intro">Oyun modları geliştiriliyor. Hazır olduklarında oyunu bu ekrandan başlatacaksın.</string>
+    <string name="play_intro">Aynı telefonda iki kişi oynayabilirsiniz. Diğer modlar geliştiriliyor.</string>
     <string name="play_online_title">Canlı oyun</string>
     <string name="play_computer_title">Bilgisayara karşı</string>
     <string name="category_bullet">Bullet</string>
@@ -76,4 +76,60 @@
     <string name="profile_history_body">Oynadığın maçlar ve hamle kayıtları</string>
     <string name="profile_settings_title">Ayarlar</string>
     <string name="profile_settings_body">Tahta, ses ve bildirim tercihleri</string>
+
+    <string name="local_game_title">İki kişi, tek telefon</string>
+    <string name="local_game_body">Yanındaki arkadaşınla hemen oyna</string>
+
+    <string name="action_back">Geri</string>
+    <string name="action_cancel">Vazgeç</string>
+    <string name="action_new_game">Yeni oyun</string>
+    <string name="action_undo">Geri al</string>
+    <string name="action_flip">Çevir</string>
+    <string name="action_draw">Berabere</string>
+    <string name="action_resign">Terk et</string>
+
+    <string name="color_white">Beyaz</string>
+    <string name="color_black">Siyah</string>
+    <string name="piece_pawn">piyon</string>
+    <string name="piece_knight">at</string>
+    <string name="piece_bishop">fil</string>
+    <string name="piece_rook">kale</string>
+    <string name="piece_queen">vezir</string>
+    <string name="piece_king">şah</string>
+    <string name="piece_with_color">%1$s %2$s</string>
+    <string name="square_empty">%1$s, boş</string>
+    <string name="square_with_piece">%1$s, %2$s</string>
+    <string name="square_target">oynanabilir</string>
+    <string name="captured_description">%1$s tarafının aldığı taş sayısı: %2$d</string>
+    <string name="advantage">+%1$d</string>
+
+    <string name="turn_white">Sıra beyazda</string>
+    <string name="turn_black">Sıra siyahta</string>
+    <string name="status_check">Şah çekildi</string>
+    <string name="status_move_number">%1$d. hamle</string>
+    <string name="history_empty">Hamleler burada görünecek</string>
+    <string name="history_white_move">%1$d. %2$s</string>
+
+    <string name="result_white_wins">Beyaz kazandı</string>
+    <string name="result_black_wins">Siyah kazandı</string>
+    <string name="result_draw">Berabere</string>
+    <string name="reason_checkmate">Şah mat</string>
+    <string name="reason_resignation">Rakip oyunu terk etti</string>
+    <string name="reason_stalemate">Pat: yapılabilecek yasal hamle yok</string>
+    <string name="reason_insufficient_material">Mat edecek kadar taş kalmadı</string>
+    <string name="reason_threefold">Aynı konum üç kez oluştu</string>
+    <string name="reason_fivefold">Aynı konum beş kez oluştu</string>
+    <string name="reason_fifty_move">50 hamledir taş alınmadı, piyon oynanmadı</string>
+    <string name="reason_seventy_five_move">75 hamledir taş alınmadı, piyon oynanmadı</string>
+    <string name="reason_agreement">Oyuncular anlaştı</string>
+
+    <string name="promotion_title">Piyonu neye dönüştürelim?</string>
+    <string name="resign_title">Oyunu terk et?</string>
+    <string name="resign_white_body">Beyaz oyunu terk eder, siyah kazanır.</string>
+    <string name="resign_black_body">Siyah oyunu terk eder, beyaz kazanır.</string>
+    <string name="draw_title">Berabere bitir?</string>
+    <string name="draw_agreement_body">İki oyuncu da kabul ediyorsa oyun berabere biter.</string>
+    <string name="draw_claim_body">%1$s. Beraberlik talep edebilirsin.</string>
+    <string name="new_game_title">Yeni oyun başlat?</string>
+    <string name="new_game_body">Devam eden oyun silinir.</string>
 </resources>

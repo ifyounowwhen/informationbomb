@@ -20,11 +20,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.chessarenaplus.app.feature.game.GameRoute
 import com.chessarenaplus.app.feature.home.HomeRoute
 import com.chessarenaplus.app.feature.leaderboard.LeaderboardScreen
 import com.chessarenaplus.app.feature.play.PlayScreen
 import com.chessarenaplus.app.feature.profile.ProfileScreen
 import com.chessarenaplus.app.feature.training.TrainingScreen
+
+private const val LOCAL_GAME_ROUTE = "local_game"
 
 @Composable
 fun ChessArenaApp() {
@@ -33,10 +36,11 @@ fun ChessArenaApp() {
 
     Scaffold(
         bottomBar = {
-            MainNavigationBar(
-                currentRoute = backStackEntry?.destination?.route,
-                onSelect = navController::navigateToTopLevel,
-            )
+            // Oyun ekranı tüm yüksekliği kullanır; sekme çubuğu yalnızca ana bölümlerde görünür.
+            val currentRoute = backStackEntry?.destination?.route
+            if (currentRoute != LOCAL_GAME_ROUTE) {
+                MainNavigationBar(currentRoute, onSelect = navController::navigateToTopLevel)
+            }
         },
     ) { innerPadding ->
         NavHost(
@@ -45,12 +49,18 @@ fun ChessArenaApp() {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(TopLevelDestination.HOME.route) {
-                HomeRoute(onNavigate = navController::navigateToTopLevel)
+                HomeRoute(
+                    onNavigate = navController::navigateToTopLevel,
+                    onPlayLocalGame = navController::navigateToLocalGame,
+                )
             }
-            composable(TopLevelDestination.PLAY.route) { PlayScreen() }
+            composable(TopLevelDestination.PLAY.route) {
+                PlayScreen(onPlayLocalGame = navController::navigateToLocalGame)
+            }
             composable(TopLevelDestination.TRAINING.route) { TrainingScreen() }
             composable(TopLevelDestination.LEADERBOARD.route) { LeaderboardScreen() }
             composable(TopLevelDestination.PROFILE.route) { ProfileScreen() }
+            composable(LOCAL_GAME_ROUTE) { GameRoute(onBack = navController::popBackStack) }
         }
     }
 }
@@ -83,4 +93,8 @@ private fun NavHostController.navigateToTopLevel(destination: TopLevelDestinatio
         launchSingleTop = true
         restoreState = true
     }
+}
+
+private fun NavHostController.navigateToLocalGame() {
+    navigate(LOCAL_GAME_ROUTE) { launchSingleTop = true }
 }

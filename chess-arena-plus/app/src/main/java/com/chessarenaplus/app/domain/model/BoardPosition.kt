@@ -1,14 +1,19 @@
 package com.chessarenaplus.app.domain.model
 
-enum class PieceColor { WHITE, BLACK }
+enum class PieceColor {
+    WHITE,
+    BLACK,
+    ;
+
+    val opposite: PieceColor get() = if (this == WHITE) BLACK else WHITE
+}
 
 enum class PieceType { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING }
 
 data class Piece(val color: PieceColor, val type: PieceType)
 
 /**
- * Tahtayı çizmek için gereken taş dizilimi. Hamle kurallarını bilmez; yasal hamle
- * doğrulaması satranç kütüphanesiyle birlikte ayrı bir katmanda gelecektir.
+ * Taş dizilimi. Hamle kurallarını bilmez; onlar ChessRules arayüzünün arkasındadır.
  *
  * Kareler a8'den h1'e, FEN sırasıyla tutulur.
  */
@@ -18,6 +23,12 @@ class BoardPosition private constructor(private val squares: List<Piece?>) {
     fun pieceAt(row: Int, column: Int): Piece? {
         require(row in 0 until SIZE && column in 0 until SIZE) { "Geçersiz kare: $row,$column" }
         return squares[row * SIZE + column]
+    }
+
+    fun pieceAt(square: Square): Piece? = pieceAt(row = SIZE - 1 - square.rank, column = square.file)
+
+    fun pieces(): List<Pair<Square, Piece>> = squares.mapIndexedNotNull { index, piece ->
+        piece?.let { Square(file = index % SIZE, rank = SIZE - 1 - index / SIZE) to it }
     }
 
     override fun equals(other: Any?): Boolean = other is BoardPosition && other.squares == squares
