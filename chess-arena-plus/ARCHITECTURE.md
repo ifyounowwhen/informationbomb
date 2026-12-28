@@ -1,0 +1,131 @@
+# Chess Arena Plus – Mimari
+
+Durum işaretleri: **[Var]** kodda çalışıyor · **[Plan]** henüz yazılmadı · **[Karar]** onay bekliyor.
+
+## 1. Genel görünüm
+
+```
+Android uygulaması ──HTTPS──▶ Supabase (Auth, PostgreSQL, Realtime)        [Plan]
+        │                          ▲
+        └──WebSocket──▶ Oyun sunucusu (Node.js + TypeScript) ── service role ┘   [Plan]
+                               └──▶ Firebase Cloud Messaging                 [Plan]
+```
+
+| Bileşen | Sorumluluk |
+|---|---|
+| Android | Arayüz, bilgisayara karşı oyun, yerel hamle ön kontrolü |
+| Oyun sunucusu | Eşleştirme, hamle doğrulama, saat, sonuç, ELO, XP. Tek otorite budur. |
+| Supabase | Kimlik, kalıcı veri, RLS ile okuma, arkadaş/bildirim akışları (Realtime) |
+
+Canlı hamleler Supabase Realtime'dan değil, oyun sunucusunun WebSocket'inden geçer: her
+hamlenin yayımlanmadan önce doğrulanması ve saatin sunucuda tutulması gerekir.
+
+## 2. Android katmanları
+
+```
+feature (Compose + ViewModel) ──▶ domain (modeller, repository arayüzleri) ◀── data
+            └──▶ core (tema, bileşenler, gezinme)
+```
+
+- `domain` saf Kotlin'dir; Android, Compose, Hilt veya `data` bilmez.
+- `data`, `domain` arayüzlerini uygular. Eşleme `di/AppModule` içindedir.
+- ViewModel tek bir değişmez `UiState`'i `StateFlow` ile yayar; ekran olayları fonksiyonla iletir.
+- Ekranlar ikiye ayrılır: `XRoute` (ViewModel'e bağlı) ve `XScreen` (yalnızca parametre alır).
+
+### Klasörler
+
+```
+chess-arena-plus/
+├── gradle/libs.versions.toml        tüm sürümler
+└── app/src/main/java/com/chessarenaplus/app/
+    ├── ChessArenaApplication.kt, MainActivity.kt
+    ├── di/                          Hilt modülleri
+    ├── core/designsystem/theme/     renk, yazı, tema
+    ├── core/designsystem/component/ ChessBoard, satırlar, ekran gövdesi
+    ├── core/navigation/             beş sekme ve NavHost
+    ├── domain/model/                TimeControl, BoardPosition, Opening...
+    ├── domain/repository/           arayüzler
+    ├── data/opening/                yerel açılış listesi
+    └── feature/{home,play,training,leaderboard,profile}/
+```
+
+Şimdilik tek Gradle modülü vardır. Kod büyüdüğünde ilk ayrılacak parçalar satranç çekirdeği
+(`:chess`) ve Stockfish'tir (`:engine`). Sunucu, `chess-arena-plus/backend/` altında kurulacaktır.
+Boş klasör veya iskelet önceden oluşturulmaz.
+
+### Modül – yer eşlemesi
+
+| Modül | Yer | Sekme | Durum |
+|---|---|---|---|
+| Home | `feature/home` | Ana Sayfa | [Var] |
+| Online Chess, Computer Chess, Private Games, Tournaments | `feature/play` altında | Oyna | [Plan], tanıtım ekranı var |
+| Chess Training | `feature/training` | Eğitim | [Plan], tanıtım ekranı var |
+| Leaderboard, XP and League | `feature/leaderboard` | Sıralama | [Plan], tanıtım ekranı var |
+| Player Profile, Friends, Game History, Settings | `feature/profile` altında | Profil | [Plan], tanıtım ekranı var |
+| Authentication | `feature/auth` | sekme dışı | [Plan] |
+| Notifications | `feature/notifications` + FCM servisi | sekme dışı | [Plan] |
+
+## 3. Tasarım sistemi [Var]
+
+- Marka renkleri `Color.kt` içindedir. Ekranlar `MaterialTheme.colorScheme` rollerini kullanır;
+  yalnızca iki temada da sabit kalan yeşil kart ve tahta marka rengine doğrudan bağlanır.
+- Altın ve ahşap rengi krem zemin üzerinde metin için yeterli kontrast vermez. Altın yalnızca yeşil
+  zeminde veya dolgu olarak kullanılır. Kontrast `ColorContrastTest` ile korunur (WCAG AA, 4.5:1).
+- Dinamik renk (Material You) kapalıdır; marka kimliği cihaz duvar kâğıdına göre değişmez.
+- Taş çizimleri projeye özgüdür; üçüncü taraf lisansı taşımaz.
+
+## 4. Çoklu dil [Var]
+
+Tüm metinler `res/values/strings.xml` içindedir ve varsayılan dil Türkçedir. Yeni dil,
+`values-en/` gibi bir klasörle eklenir. `domain` ve `data` metin değil kimlik döndürür
+(örn. `OpeningId.SICILIAN`), çeviri arayüzde yapılır. Sunucu da hata metni değil hata kodu gönderecektir.
+
+## 5. Satranç kuralları ve Stockfish [Plan]
+
+- Yasal hamle, FEN ve PGN için aday kütüphane chesslib'dir. Eklenmeden önce bakım durumu ve
+  dağıtım deposu kontrol edilecek, `domain` içindeki bir arayüzün arkasına alınacaktır.
+- Sunucuda aynı kuralların TypeScript karşılığı gerekir. İki taraf ortak FEN/hamle test
+  dosyalarıyla (perft dâhil) sınanacaktır.
+- Stockfish yerel (NDK) süreç olarak UCI ile konuşacak ve ana iş parçacığını engellemeyecektir.
+
+> **[Karar] Stockfish lisansı.** Stockfish GPLv3'tür. Uygulamayla dağıtıldığında kaynak kodu sunma
+> yükümlülüğü doğar ve entegrasyon biçimine göre uygulamanın tamamını etkileyebilir. Entegrasyondan
+> önce seçenekler (uygulamayı GPLv3 ile açmak, motoru sunucuda çalıştırmak, farklı lisanslı bir motor
+> kullanmak) değerlendirilmeli ve gerekirse hukuki görüş alınmalıdır.
+
+## 6. Canlı oyun akışı [Plan]
+
+1. İstemci Supabase JWT'siyle WebSocket açar; sunucu imzayı doğrular.
+2. Eşleşmede sunucu renkleri atar, `games` kaydını açar ve başlangıç durumunu yayımlar.
+3. İstemci `{gameId, ply, uci}` gönderir. Sunucu sırayla şunları kontrol eder: oyuncu bu oyunda mı,
+   sıra onda mı, `ply` beklenen değer mi, süresi var mı, hamle yasal mı.
+4. Geçerliyse hamle ve kalan süreler kaydedilir, ardından iki tarafa yayımlanır.
+5. `ply` sayesinde yeniden gönderilen hamle ikinci kez oynanmaz. Bağlantısı kopan istemci tam durumu yeniden ister.
+6. Oyun bitince sonuç, ELO ve XP tek bir veritabanı işleminde yazılır (bkz. DATABASE.md).
+
+İstemcinin saati yalnızca görseldir; süre aşımına sunucu karar verir.
+
+## 7. Güvenlik
+
+- Android'e yalnızca herkese açık Supabase `anon` anahtarı girer. `service_role` ve FCM sunucu
+  anahtarları yalnızca sunucu ortam değişkenlerindedir. `.gitignore` anahtar dosyalarını dışarıda tutar.
+- XP, ELO ve sonuç tablolarına istemciden yazılamaz.
+- Android yedeklemesi kapalıdır; oturum bilgisi yedeğe çıkmaz. [Var]
+
+## 8. Hata yönetimi [Plan]
+
+Ağ katmanıyla birlikte `data` istisnaları sınırlı sayıda alan hatasına çevirir (bağlantı yok, oturum
+süresi doldu, yetki yok, sunucu hatası); arayüz bunları Türkçe metne eşler. Şu anki sürüm ağ
+kullanmadığı için bu katman bilerek eklenmemiştir.
+
+## 9. Test
+
+| Test | Kapsam |
+|---|---|
+| `TimeControlTest`, `BoardPositionTest` | alan kuralları |
+| `LocalOpeningRepositoryTest` | veri katmanı |
+| `HomeViewModelTest` | durum üretimi, yerel tarih |
+| `ColorContrastTest` | okunabilirlik |
+| `MainNavigationTest` | gerçek Activity + Hilt + gezinme (Robolectric) |
+
+Çalıştırma: `./gradlew testDebugUnitTest lintDebug assembleDebug`
