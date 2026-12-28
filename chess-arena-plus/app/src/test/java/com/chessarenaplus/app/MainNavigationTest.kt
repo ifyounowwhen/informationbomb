@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -54,10 +55,22 @@ class MainNavigationTest {
 
     @Test
     fun `ana sayfadaki kart ilgili sekmeye goturur`() {
-        composeRule.onNodeWithText(text(R.string.home_computer_title)).performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.home_online_title)).performScrollTo().performClick()
 
         tab(R.string.nav_play).assertIsSelected()
         composeRule.onNodeWithText(text(R.string.play_intro)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `lisans ekrani GPL metnini ve kaynak adresini gosterir`() {
+        tab(R.string.nav_profile).performClick()
+        composeRule.onNodeWithText(text(R.string.licenses_title)).performScrollTo().performClick()
+
+        composeRule.onNodeWithText("github.com/ifyounowwhen/informationbomb").assertExists()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("GNU GENERAL PUBLIC LICENSE", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test

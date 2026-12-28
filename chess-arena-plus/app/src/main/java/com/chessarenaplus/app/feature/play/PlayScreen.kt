@@ -12,12 +12,11 @@ import com.chessarenaplus.app.core.designsystem.component.PlannedRow
 import com.chessarenaplus.app.core.designsystem.component.ScreenColumn
 import com.chessarenaplus.app.core.designsystem.component.ScreenHeader
 import com.chessarenaplus.app.core.designsystem.component.SectionTitle
-import com.chessarenaplus.app.domain.model.ComputerDifficulty
 import com.chessarenaplus.app.domain.model.RatingCategory
 import com.chessarenaplus.app.domain.model.TimeControl
 
 @Composable
-fun PlayScreen(onPlayLocalGame: () -> Unit) {
+fun PlayScreen(onPlayLocalGame: () -> Unit, onPlayComputer: () -> Unit) {
     ScreenColumn {
         ScreenHeader(stringResource(R.string.nav_play), stringResource(R.string.play_intro))
 
@@ -26,6 +25,12 @@ fun PlayScreen(onPlayLocalGame: () -> Unit) {
             title = stringResource(R.string.local_game_title),
             body = stringResource(R.string.local_game_body),
             onClick = onPlayLocalGame,
+        )
+        NavigationRow(
+            icon = R.drawable.ic_computer,
+            title = stringResource(R.string.home_computer_title),
+            body = stringResource(R.string.home_computer_body),
+            onClick = onPlayComputer,
         )
 
         SectionTitle(stringResource(R.string.play_online_title), Modifier.padding(top = 12.dp))
@@ -36,9 +41,6 @@ fun PlayScreen(onPlayLocalGame: () -> Unit) {
             )
         }
         PlannedRow(stringResource(R.string.play_custom_time))
-
-        SectionTitle(stringResource(R.string.play_computer_title), Modifier.padding(top = 12.dp))
-        ComputerDifficulty.entries.forEach { PlannedRow(stringResource(it.label)) }
     }
 }
 
@@ -48,12 +50,4 @@ private val RatingCategory.label: Int
         RatingCategory.BULLET -> R.string.category_bullet
         RatingCategory.BLITZ -> R.string.category_blitz
         RatingCategory.RAPID -> R.string.category_rapid
-    }
-
-@get:StringRes
-private val ComputerDifficulty.label: Int
-    get() = when (this) {
-        ComputerDifficulty.EASY -> R.string.difficulty_easy
-        ComputerDifficulty.HARD -> R.string.difficulty_hard
-        ComputerDifficulty.MASTER -> R.string.difficulty_master
     }

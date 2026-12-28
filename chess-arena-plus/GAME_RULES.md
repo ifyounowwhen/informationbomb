@@ -93,9 +93,19 @@ XP yalnızca ilerleme göstergesidir. ELO'ya dönüştürülemez, eşleştirmeyi
 `aborted` oyun XP vermez. 10 hamleden kısa süren terkler XP vermez **[Öneri]**. Bilgisayar maçları
 için günlük üst sınır 200 XP'dir **[Öneri]**.
 
-## 8. Bilgisayar seviyeleri
+## 8. Bilgisayara karşı oyun
 
-Kolay, Zor ve Usta. Stockfish'in `UCI_LimitStrength`/`UCI_Elo`, `Skill Level` ve düşünme süresi
-ayarlarıyla kurulur. Kesin değerler entegrasyon aşamasında cihaz üzerinde denenerek belirlenecektir.
-Stockfish'in en düşük `UCI_Elo` değeri yeni başlayan biri için hâlâ güçlü olabilir; Kolay seviye için
-ek zayıflatma gerekebilir.
+| Seviye | Ayar | Ölçüm |
+|---|---|---|
+| Kolay | 2 derinlik; en iyi 8 hamleden, iyiye ağırlık veren rastgele seçim | Yalnızca taş alan basit bir oyuncuya karşı 22,5/24 |
+| Zor | `UCI_Elo` 1800, hamle başına 0,5 sn | `UCI_Elo` 1350'ye karşı 23,5/24 |
+| Usta | Tam güç, hamle başına 1 sn | – |
+
+- Ölçümler Stockfish 15.1 ile geliştirme bilgisayarında, 24'er maçla ve Zor için hamle başına 0,05 sn
+  ile yapıldı. `UCI_Elo` motorun kendi ölçeğidir, uygulamadaki ELO ile aynı değildir.
+- Kolay için ayrı yöntem gerekir: Stockfish'in en düşük `UCI_Elo` değeri (1350), 3 derinlikli daha güçlü
+  bir Kolay denemesini bile 22/24 yendi.
+- Geri alma, sıra yeniden insana gelene kadar gider.
+- Bilgisayar beraberlik teklifi kabul etmez; kuralların verdiği beraberlik talep edilebilir.
+- Terk eden her zaman insandır, bilgisayar düşünürken de terk edilebilir.
+- Bu oyunlar derecesizdir. XP, hesap ve sunucu geldiğinde eklenecektir (bkz. DATABASE.md, bölüm 6).

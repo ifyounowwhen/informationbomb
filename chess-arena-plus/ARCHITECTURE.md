@@ -47,8 +47,9 @@ chess-arena-plus/
     ├── domain/chess/                ChessRules arayüzü ve beraberlik kuralları
     ├── domain/repository/           arayüzler
     ├── data/opening/                yerel açılış listesi
+    ├── domain/engine/, data/engine/ bilgisayar rakibi arayüzü ve Stockfish bağlantısı
     ├── data/chess/, data/game/      kural kütüphanesi bağlantısı, yerel oyun kaydı
-    └── feature/{game,home,play,training,leaderboard,profile}/
+    └── feature/{about,computer,game,home,play,training,leaderboard,profile}/
 ```
 
 Şimdilik tek Gradle modülü vardır. Kod büyüdüğünde ilk ayrılacak parçalar satranç çekirdeği
@@ -61,7 +62,8 @@ Boş klasör veya iskelet önceden oluşturulmaz.
 |---|---|---|---|
 | Home | `feature/home` | Ana Sayfa | [Var] |
 | Aynı cihazda iki kişi | `feature/game` | Oyna (tam ekran) | [Var] |
-| Online Chess, Computer Chess, Private Games, Tournaments | `feature/play` altında | Oyna | [Plan], tanıtım ekranı var |
+| Computer Chess | `feature/computer`, `feature/game` | Oyna | [Var] |
+| Online Chess, Private Games, Tournaments | `feature/play` altında | Oyna | [Plan], tanıtım ekranı var |
 | Chess Training | `feature/training` | Eğitim | [Plan], tanıtım ekranı var |
 | Leaderboard, XP and League | `feature/leaderboard` | Sıralama | [Plan], tanıtım ekranı var |
 | Player Profile, Friends, Game History, Settings | `feature/profile` altında | Profil | [Plan], tanıtım ekranı var |
@@ -94,12 +96,19 @@ Tüm metinler `res/values/strings.xml` içindedir ve varsayılan dil Türkçedir
   Java çağrıları kullanır. PGN aşamasında bu sınıflar doğrudan kullanılmamalı veya desugaring eklenmelidir.
 - **[Plan]** Sunucuda aynı kuralların TypeScript karşılığı gerekir. İki taraf ortak FEN/hamle test
   dosyalarıyla (perft dâhil) sınanacaktır.
-- **[Plan]** Stockfish yerel (NDK) süreç olarak UCI ile konuşacak ve ana iş parçacığını engellemeyecektir.
 
-> **[Karar] Stockfish lisansı.** Stockfish GPLv3'tür. Uygulamayla dağıtıldığında kaynak kodu sunma
-> yükümlülüğü doğar ve entegrasyon biçimine göre uygulamanın tamamını etkileyebilir. Entegrasyondan
-> önce seçenekler (uygulamayı GPLv3 ile açmak, motoru sunucuda çalıştırmak, farklı lisanslı bir motor
-> kullanmak) değerlendirilmeli ve gerekirse hukuki görüş alınmalıdır.
+### Bilgisayar rakibi [Var]
+
+- Stockfish 15.1 kaynağı `app/src/main/cpp/stockfish` içindedir ve CMake ile üç ABI için derlenir.
+  Klasik değerlendirme kullanılır; böylece yaklaşık 100 MB'lık sinir ağı dosyası gerekmez.
+- Motor kütüphane değil, ayrı bir süreçtir. Android yalnızca `lib*.so` adlı dosyaları çalıştırılabilir
+  klasöre çıkardığı için `libstockfish.so` adını taşır (`useLegacyPackaging` bu yüzden açıktır).
+- `UciEngine` süreçle konuşur; iptalde veya zaman aşımında süreci kapatır, sonraki istekte yeniden
+  başlatır. `StockfishPlayer` seviyeleri uygular. Arayüz yalnızca `ComputerPlayer`'ı bilir.
+- Motorun önerdiği hamle de `ChessRules`'tan geçer.
+- Testler aynı kaynağı geliştirme bilgisayarı için derleyip gerçek motorla çalışır (Windows'ta atlanır).
+
+**Lisans kararı:** Android uygulaması GPLv3'tür. Yeni bağımlılıklar GPLv3 ile uyumlu olmalıdır.
 
 ## 6. Canlı oyun akışı [Plan]
 
@@ -132,8 +141,10 @@ kullanmadığı için bu katman bilerek eklenmemiştir.
 |---|---|
 | `LibraryChessRulesTest` | tüm kurallar; python-chess ile üretilmiş 60 oyunla karşılaştırma |
 | `GameViewModelTest` | seçim, terfi, geri alma, terk, beraberlik, kayıt |
+| `StockfishPlayerTest` | gerçek motor: seviyeler, iptal, zaman aşımı, yeniden başlatma |
+| `ComputerGameTest` | ekrandan gerçek motora karşı oynama |
 | `LocalGameTest` | ekranda dokunarak ve sürükleyerek oynama (Robolectric) |
-| `PreferencesLocalGameRepositoryTest` | oyun kaydı |
+| `PreferencesGameRepositoryTest` | oyun kaydı |
 | `TimeControlTest`, `BoardPositionTest`, `MoveTest` | alan kuralları |
 | `LocalOpeningRepositoryTest` | veri katmanı |
 | `HomeViewModelTest` | durum üretimi, yerel tarih |

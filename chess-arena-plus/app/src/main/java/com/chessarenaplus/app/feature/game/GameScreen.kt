@@ -74,6 +74,7 @@ class GameActions(
     val onDraw: () -> Unit,
     val onResign: () -> Unit,
     val onNewGame: () -> Unit,
+    val onRetryComputer: () -> Unit,
 )
 
 @Composable
@@ -93,6 +94,7 @@ fun GameRoute(onBack: () -> Unit, viewModel: GameViewModel = hiltViewModel()) {
             onDraw = viewModel::draw,
             onResign = viewModel::resign,
             onNewGame = viewModel::newGame,
+            onRetryComputer = viewModel::retryComputerMove,
         ),
     )
 }
@@ -104,14 +106,14 @@ fun GameScreen(uiState: GameUiState, actions: GameActions) {
     val game = uiState.game ?: return // Kayıt okunurken (birkaç milisaniye) boş kalır.
     var dialog by rememberSaveable { mutableStateOf<GameDialog?>(null) }
     // Bitmiş veya boş oyunda kaybedilecek bir şey yoktur; onay sorulmaz.
-    val requestNewGame = { if (uiState.canUndo) dialog = GameDialog.NEW_GAME else actions.onNewGame() }
+    val requestNewGame = { if (uiState.isOngoing && game.history.isNotEmpty()) dialog = GameDialog.NEW_GAME else actions.onNewGame() }
 
     BoxWithConstraints(Modifier.fillMaxSize().keepScreenOn()) {
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize()) {
                 Board(uiState, game, actions, Modifier.fillMaxHeight())
                 Column(Modifier.weight(1f)) {
-                    GameHeader(uiState, game, actions.onBack, requestNewGame)
+                    GameHeader(uiState, game, actions, requestNewGame)
                     PlayerRow(uiState, game, topColor(uiState))
                     MoveList(game.history, Modifier.weight(1f))
                     PlayerRow(uiState, game, topColor(uiState).opposite)
@@ -123,7 +125,7 @@ fun GameScreen(uiState: GameUiState, actions: GameActions) {
             // liste tek satıra iner ve tahta kalan yüksekliğe sığar.
             val hasRoomForList = maxHeight - maxWidth > 330.dp
             Column(Modifier.fillMaxSize()) {
-                GameHeader(uiState, game, actions.onBack, requestNewGame)
+                GameHeader(uiState, game, actions, requestNewGame)
                 PlayerRow(uiState, game, topColor(uiState))
                 if (hasRoomForList) {
                     Board(uiState, game, actions, Modifier.fillMaxWidth())
@@ -147,7 +149,7 @@ fun GameScreen(uiState: GameUiState, actions: GameActions) {
         PromotionDialog(game.sideToMove, actions.onPromotionChosen, actions.onPromotionCancelled)
     }
     dialog?.let { current ->
-        ConfirmationDialog(current, game, actions, onClose = { dialog = null })
+        ConfirmationDialog(current, uiState, game, actions, onClose = { dialog = null })
     }
 }
 
@@ -179,10 +181,13 @@ private fun ChessGame.kingSquare(color: PieceColor): Square? =
     board.pieces().firstOrNull { (_, piece) -> piece == Piece(color, PieceType.KING) }?.first
 
 @Composable
-private fun GameHeader(uiState: GameUiState, game: ChessGame, onBack: () -> Unit, onNewGame: () -> Unit) {
+private fun GameHeader(uiState: GameUiState, game: ChessGame, actions: GameActions, onNewGame: () -> Unit) {
     val outcome = uiState.outcome
     val title = when {
-        outcome != null -> stringResource(outcome.title)
+        outcome != null -> stringResource(outcome.title(uiState.computer))
+        uiState.engineFailed -> stringResource(R.string.computer_failed)
+        uiState.isComputerTurn -> stringResource(R.string.computer_thinking)
+        uiState.computer != null -> stringResource(R.string.turn_yours)
         game.sideToMove == PieceColor.WHITE -> stringResource(R.string.turn_white)
         else -> stringResource(R.string.turn_black)
     }
@@ -195,7 +200,7 @@ private fun GameHeader(uiState: GameUiState, game: ChessGame, onBack: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 4.dp),
     ) {
-        IconButton(onClick = onBack) {
+        IconButton(onClick = actions.onBack) {
             Icon(painterResource(R.drawable.ic_back), stringResource(R.string.action_back))
         }
         Column(
@@ -204,7 +209,12 @@ private fun GameHeader(uiState: GameUiState, game: ChessGame, onBack: () -> Unit
                 .padding(start = 4.dp)
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 22.sp),
+            )
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodyMedium,
@@ -215,8 +225,12 @@ private fun GameHeader(uiState: GameUiState, game: ChessGame, onBack: () -> Unit
                 },
             )
         }
-        IconButton(onClick = onNewGame) {
-            Icon(painterResource(R.drawable.ic_add), stringResource(R.string.action_new_game))
+        if (uiState.engineFailed) {
+            TextButton(actions.onRetryComputer) { Text(stringResource(R.string.action_retry)) }
+        } else {
+            IconButton(onClick = onNewGame) {
+                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.action_new_game))
+            }
         }
     }
 }
@@ -224,11 +238,12 @@ private fun GameHeader(uiState: GameUiState, game: ChessGame, onBack: () -> Unit
 /** Bir oyuncunun satırı: rengi, sıra işareti, aldığı taşlar ve üstünlüğü. */
 @Composable
 private fun PlayerRow(uiState: GameUiState, game: ChessGame, color: PieceColor) {
-    val isTurn = uiState.canPlay && game.sideToMove == color
+    val isTurn = uiState.isOngoing && game.sideToMove == color
     val captured = game.capturedBy(color)
+    val name = playerName(uiState.computer, color)
     val description = stringResource(
         R.string.captured_description,
-        stringResource(color.label),
+        name,
         captured.pieces.size,
     )
     Row(
@@ -236,7 +251,7 @@ private fun PlayerRow(uiState: GameUiState, game: ChessGame, color: PieceColor) 
         modifier = Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 16.dp),
     ) {
         Text(
-            stringResource(color.label),
+            name,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (isTurn) FontWeight.Bold else FontWeight.Normal,
         )
@@ -375,7 +390,7 @@ private fun GameControls(uiState: GameUiState, actions: GameActions, onDialog: (
             }
         } else {
             ControlButton(R.drawable.ic_undo, stringResource(R.string.action_undo), actions.onUndo, uiState.canUndo)
-            ControlButton(R.drawable.ic_draw, stringResource(R.string.action_draw), { onDialog(GameDialog.DRAW) })
+            ControlButton(R.drawable.ic_draw, stringResource(R.string.action_draw), { onDialog(GameDialog.DRAW) }, uiState.canDraw)
             ControlButton(R.drawable.ic_flag, stringResource(R.string.action_resign), { onDialog(GameDialog.RESIGN) })
         }
         ControlButton(R.drawable.ic_flip, stringResource(R.string.action_flip), actions.onFlip)

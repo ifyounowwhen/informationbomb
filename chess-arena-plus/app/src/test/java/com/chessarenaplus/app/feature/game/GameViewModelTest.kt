@@ -1,14 +1,22 @@
 package com.chessarenaplus.app.feature.game
 
+import androidx.lifecycle.SavedStateHandle
 import com.chessarenaplus.app.data.chess.LibraryChessRules
+import com.chessarenaplus.app.domain.engine.ComputerPlayer
+import com.chessarenaplus.app.domain.engine.EngineException
+import com.chessarenaplus.app.domain.model.ChessGame
+import com.chessarenaplus.app.domain.model.ComputerDifficulty
+import com.chessarenaplus.app.domain.model.ComputerOpponent
 import com.chessarenaplus.app.domain.model.GameEndReason
 import com.chessarenaplus.app.domain.model.GameOutcome
 import com.chessarenaplus.app.domain.model.Move
 import com.chessarenaplus.app.domain.model.PieceColor
 import com.chessarenaplus.app.domain.model.PieceType
 import com.chessarenaplus.app.domain.model.Square
-import com.chessarenaplus.app.domain.repository.LocalGameRepository
+import com.chessarenaplus.app.domain.repository.GameRepository
+import com.chessarenaplus.app.domain.repository.GameSlot
 import com.chessarenaplus.app.domain.repository.SavedGame
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -27,22 +35,46 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class GameViewModelTest {
 
-    private class FakeRepository(var saved: SavedGame? = null) : LocalGameRepository {
-        override suspend fun load() = saved
-        override fun save(game: SavedGame) {
+    private class FakeRepository(var saved: SavedGame? = null) : GameRepository {
+        override suspend fun load(slot: GameSlot) = saved
+        override fun save(slot: GameSlot, game: SavedGame) {
             saved = game
         }
     }
 
+    /** Yanıtı test belirler; iptal edilen istekler yanıt alamaz. */
+    private class FakeComputer : ComputerPlayer {
+        val requests = mutableListOf<Pair<ChessGame, CompletableDeferred<Move>>>()
+        override suspend fun chooseMove(game: ChessGame, difficulty: ComputerDifficulty): Move =
+            CompletableDeferred<Move>().also { requests += game to it }.await()
+
+        override fun release() = Unit
+    }
+
     private val repository = FakeRepository()
+    private val computer = FakeComputer()
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    private fun computerReplies(uci: String) {
+        computer.requests.last().second.complete(Move.parse(uci))
+        dispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun computerGame(humanColor: PieceColor, moves: String = ""): GameViewModel {
+        repository.saved = SavedGame(
+            moves.split(' ').filter { it.isNotEmpty() }.map(Move::parse),
+            computer = ComputerOpponent(ComputerDifficulty.HARD, humanColor),
+        )
+        return viewModel()
+    }
 
     @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun setUp() = Dispatchers.setMain(dispatcher)
 
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(): GameViewModel = GameViewModel(LibraryChessRules(), repository).also { viewModel ->
+    private fun viewModel(): GameViewModel = GameViewModel(LibraryChessRules(), repository, computer, SavedStateHandle()).also { viewModel ->
         runBlocking { viewModel.uiState.first { it.game != null } }
     }
 
@@ -199,5 +231,115 @@ class GameViewModelTest {
         assertEquals("bxa8=V+", turkishNotation("bxa8=Q+"))
         assertEquals("O-O-O", turkishNotation("O-O-O"))
         assertEquals(listOf("Şe2", "Ke1", "Fb5"), listOf("Ke2", "Re1", "Bb5").map(::turkishNotation))
+    }
+
+    @Test
+    fun `iki kisilik oyunda bilgisayara sorulmaz`() {
+        viewModel().play("e2e4 e7e5")
+
+        assertTrue(computer.requests.isEmpty())
+    }
+
+    @Test
+    fun `bilgisayar yanit verene kadar oynanamaz, sonra sira insana gecer`() {
+        val viewModel = computerGame(PieceColor.WHITE)
+        viewModel.play("e2e4")
+        assertTrue(viewModel.state.isComputerTurn)
+
+        viewModel.play("e7e5")
+        assertEquals(listOf("e2e4"), viewModel.moves)
+
+        computerReplies("c7c5")
+        assertEquals(listOf("e2e4", "c7c5"), viewModel.moves)
+        assertTrue(viewModel.state.canPlay)
+        assertEquals(viewModel.moves, repository.saved!!.moves.map { it.uci })
+        assertEquals(PieceColor.WHITE, repository.saved!!.computer!!.humanColor)
+    }
+
+    @Test
+    fun `siyah oynayan icin tahta cevrilir ve ilk hamleyi bilgisayar yapar`() {
+        val viewModel = computerGame(PieceColor.BLACK)
+        assertFalse(viewModel.state.whiteAtBottom)
+
+        computerReplies("d2d4")
+
+        assertEquals(listOf("d2d4"), viewModel.moves)
+        assertFalse(viewModel.state.canUndo)
+        viewModel.undo()
+        assertEquals(listOf("d2d4"), viewModel.moves)
+    }
+
+    @Test
+    fun `kayit bilgisayarin sirasinda kaldiysa dusunme yeniden baslar`() {
+        val viewModel = computerGame(PieceColor.WHITE, "e2e4")
+
+        computerReplies("e7e5")
+
+        assertEquals(listOf("e2e4", "e7e5"), viewModel.moves)
+    }
+
+    @Test
+    fun `geri alma insanin son hamlesine doner`() {
+        val viewModel = computerGame(PieceColor.WHITE)
+        viewModel.play("e2e4")
+        computerReplies("e7e5")
+        viewModel.play("g1f3")
+        computerReplies("b8c6")
+
+        viewModel.undo()
+
+        assertEquals(listOf("e2e4", "e7e5"), viewModel.moves)
+        assertTrue(viewModel.state.canPlay)
+    }
+
+    @Test
+    fun `dusunurken geri alinirsa gec gelen yanit yok sayilir`() {
+        val viewModel = computerGame(PieceColor.WHITE)
+        viewModel.play("e2e4")
+
+        viewModel.undo()
+        computerReplies("e7e5")
+
+        assertTrue(viewModel.moves.isEmpty())
+        assertTrue(viewModel.state.canPlay)
+    }
+
+    @Test
+    fun `bilgisayar dusunurken terk eden yine insandir`() {
+        val viewModel = computerGame(PieceColor.WHITE)
+        viewModel.play("e2e4")
+
+        viewModel.resign()
+        computerReplies("e7e5")
+
+        assertEquals(GameOutcome(PieceColor.BLACK, GameEndReason.RESIGNATION), viewModel.state.outcome)
+        assertEquals(listOf("e2e4"), viewModel.moves)
+    }
+
+    @Test
+    fun `bilgisayara karsi beraberlik yalnizca talep hakkiyla alinir`() {
+        val fresh = computerGame(PieceColor.WHITE)
+        assertFalse(fresh.state.canDraw)
+        fresh.draw()
+        assertNull(fresh.state.outcome)
+
+        val repeated = computerGame(PieceColor.WHITE, "g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8")
+        repeated.draw()
+        assertEquals(GameEndReason.THREEFOLD_REPETITION, repeated.state.outcome?.reason)
+    }
+
+    @Test
+    fun `motor hatasi bildirilir ve yeniden denenebilir`() {
+        val viewModel = computerGame(PieceColor.WHITE)
+        viewModel.play("e2e4")
+        computer.requests.last().second.completeExceptionally(EngineException("deneme"))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.state.engineFailed)
+
+        viewModel.retryComputerMove()
+        assertFalse(viewModel.state.engineFailed)
+        computerReplies("e7e5")
+
+        assertEquals(listOf("e2e4", "e7e5"), viewModel.moves)
     }
 }

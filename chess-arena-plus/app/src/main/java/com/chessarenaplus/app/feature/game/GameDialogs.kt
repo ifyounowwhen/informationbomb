@@ -48,7 +48,13 @@ internal fun PromotionDialog(color: PieceColor, onChosen: (PieceType) -> Unit, o
 }
 
 @Composable
-internal fun ConfirmationDialog(dialog: GameDialog, game: ChessGame, actions: GameActions, onClose: () -> Unit) {
+internal fun ConfirmationDialog(
+    dialog: GameDialog,
+    uiState: GameUiState,
+    game: ChessGame,
+    actions: GameActions,
+    onClose: () -> Unit,
+) {
     val claim = game.claimableDraw
     val title: Int
     val body: String
@@ -68,7 +74,11 @@ internal fun ConfirmationDialog(dialog: GameDialog, game: ChessGame, actions: Ga
         GameDialog.RESIGN -> {
             title = R.string.resign_title
             body = stringResource(
-                if (game.sideToMove == PieceColor.WHITE) R.string.resign_white_body else R.string.resign_black_body,
+                when {
+                    uiState.computer != null -> R.string.resign_computer_body
+                    game.sideToMove == PieceColor.WHITE -> R.string.resign_white_body
+                    else -> R.string.resign_black_body
+                },
             )
             confirmLabel = R.string.action_resign
             onConfirm = actions.onResign

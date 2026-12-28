@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chessarenaplus.app.R
+import com.chessarenaplus.app.domain.model.ComputerDifficulty
+import com.chessarenaplus.app.domain.model.ComputerOpponent
 import com.chessarenaplus.app.domain.model.GameEndReason
 import com.chessarenaplus.app.domain.model.GameOutcome
 import com.chessarenaplus.app.domain.model.Piece
@@ -35,13 +37,30 @@ private val PieceType.label: Int
         PieceType.KING -> R.string.piece_king
     }
 
+@StringRes
+internal fun GameOutcome.title(computer: ComputerOpponent?): Int = when {
+    winner == null -> R.string.result_draw
+    computer != null && winner == computer.humanColor -> R.string.result_you_win
+    computer != null -> R.string.result_computer_wins
+    winner == PieceColor.WHITE -> R.string.result_white_wins
+    else -> R.string.result_black_wins
+}
+
 @get:StringRes
-internal val GameOutcome.title: Int
-    get() = when (winner) {
-        PieceColor.WHITE -> R.string.result_white_wins
-        PieceColor.BLACK -> R.string.result_black_wins
-        null -> R.string.result_draw
+internal val ComputerDifficulty.label: Int
+    get() = when (this) {
+        ComputerDifficulty.EASY -> R.string.difficulty_easy
+        ComputerDifficulty.HARD -> R.string.difficulty_hard
+        ComputerDifficulty.MASTER -> R.string.difficulty_master
     }
+
+/** İki kişilik oyunda taş rengi; bilgisayara karşı "Sen" veya "Bilgisayar (Zor)". */
+@Composable
+internal fun playerName(computer: ComputerOpponent?, color: PieceColor): String = when {
+    computer == null -> stringResource(color.label)
+    color == computer.humanColor -> stringResource(R.string.player_you)
+    else -> stringResource(R.string.player_computer, stringResource(computer.difficulty.label))
+}
 
 @get:StringRes
 internal val GameEndReason.label: Int

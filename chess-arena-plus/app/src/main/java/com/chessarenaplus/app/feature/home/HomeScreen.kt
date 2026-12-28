@@ -41,11 +41,12 @@ import com.chessarenaplus.app.domain.model.OpeningId
 fun HomeRoute(
     onNavigate: (TopLevelDestination) -> Unit,
     onPlayLocalGame: () -> Unit,
+    onPlayComputer: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
-    HomeScreen(uiState, onNavigate, onPlayLocalGame)
+    HomeScreen(uiState, onNavigate, onPlayLocalGame, onPlayComputer)
 }
 
 @Composable
@@ -53,6 +54,7 @@ fun HomeScreen(
     uiState: HomeUiState,
     onNavigate: (TopLevelDestination) -> Unit,
     onPlayLocalGame: () -> Unit,
+    onPlayComputer: () -> Unit,
 ) {
     ScreenColumn {
         Text(
@@ -70,15 +72,15 @@ fun HomeScreen(
             onClick = onPlayLocalGame,
         )
         NavigationRow(
-            icon = R.drawable.ic_nav_play,
-            title = stringResource(R.string.home_online_title),
-            body = stringResource(R.string.home_online_body),
-            onClick = { onNavigate(TopLevelDestination.PLAY) },
-        )
-        NavigationRow(
             icon = R.drawable.ic_computer,
             title = stringResource(R.string.home_computer_title),
             body = stringResource(R.string.home_computer_body),
+            onClick = onPlayComputer,
+        )
+        NavigationRow(
+            icon = R.drawable.ic_nav_play,
+            title = stringResource(R.string.home_online_title),
+            body = stringResource(R.string.home_online_body),
             onClick = { onNavigate(TopLevelDestination.PLAY) },
         )
 
@@ -168,6 +170,7 @@ private fun HomeScreenPreview() {
             ),
             onNavigate = {},
             onPlayLocalGame = {},
+            onPlayComputer = {},
         )
     }
 }
