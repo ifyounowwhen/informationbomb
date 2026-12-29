@@ -19,8 +19,8 @@ android {
         applicationId = "com.chessarenaplus.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.4.0"
 
         // İkisi de herkese açık değerlerdir; yetkiyi veritabanındaki RLS kuralları belirler. Gizli anahtar
         // (service_role, sb_secret_...) buraya asla yazılmaz.
@@ -131,6 +131,8 @@ dependencies {
     implementation(platform(libs.supabase.bom))
     implementation(libs.supabase.auth)
     implementation(libs.supabase.postgrest)
+    implementation(libs.supabase.storage)
+    implementation(libs.supabase.functions)
     implementation(libs.ktor.client.android)
 
     implementation(libs.chessgame)
@@ -138,6 +140,7 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
+    testImplementation(libs.ktor.client.mock)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
