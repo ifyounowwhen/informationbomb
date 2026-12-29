@@ -1,8 +1,10 @@
 # Chess Arena Plus
 
-Türkçe, ücretsiz Android satranç platformu. Şu an 3. aşamadadır: aynı telefonda iki kişi veya
-üç seviyede bilgisayara karşı, internetsiz oynanabilir. Canlı oyun, satranç saati, hesap ve eğitim
-içerikleri henüz yoktur.
+Türkçe, ücretsiz Android satranç platformu. Aynı telefonda iki kişi veya üç seviyede
+bilgisayara karşı, internetsiz ve hesapsız oynanabilir. İsteyen e-postayla hesap açar, kullanıcı adı ve
+avatar seçer. Canlı oyun, satranç saati ve eğitim içerikleri henüz yoktur.
+
+Hesap özellikleri için Supabase tarafında bir kez [kurulum](supabase/KURULUM.md) yapılmalıdır.
 
 Android Studio'da bu klasörü (`chess-arena-plus/`) açın veya:
 

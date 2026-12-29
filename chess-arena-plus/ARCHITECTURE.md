@@ -5,7 +5,7 @@ Durum işaretleri: **[Var]** kodda çalışıyor · **[Plan]** henüz yazılmad�
 ## 1. Genel görünüm
 
 ```
-Android uygulaması ──HTTPS──▶ Supabase (Auth, PostgreSQL, Realtime)        [Plan]
+Android uygulaması ──HTTPS──▶ Supabase (Auth, PostgreSQL, Storage)         [Var]
         │                          ▲
         └──WebSocket──▶ Oyun sunucusu (Node.js + TypeScript) ── service role ┘   [Plan]
                                └──▶ Firebase Cloud Messaging                 [Plan]
@@ -49,7 +49,9 @@ chess-arena-plus/
     ├── data/opening/                yerel açılış listesi
     ├── domain/engine/, data/engine/ bilgisayar rakibi arayüzü ve Stockfish bağlantısı
     ├── data/chess/, data/game/      kural kütüphanesi bağlantısı, yerel oyun kaydı
-    └── feature/{about,computer,game,home,play,training,leaderboard,profile}/
+    ├── domain/account/              AccountManager: oturum ve profilin tek kaynağı
+    ├── data/{account,auth,profile}/ Supabase bağlantısı, hata çevirisi, fotoğraf hazırlama
+    └── feature/{about,account,computer,game,home,play,training,leaderboard,profile}/
 ```
 
 Şimdilik tek Gradle modülü vardır. Kod büyüdüğünde ilk ayrılacak parçalar satranç çekirdeği
@@ -66,8 +68,9 @@ Boş klasör veya iskelet önceden oluşturulmaz.
 | Online Chess, Private Games, Tournaments | `feature/play` altında | Oyna | [Plan], tanıtım ekranı var |
 | Chess Training | `feature/training` | Eğitim | [Plan], tanıtım ekranı var |
 | Leaderboard, XP and League | `feature/leaderboard` | Sıralama | [Plan], tanıtım ekranı var |
-| Player Profile, Friends, Game History, Settings | `feature/profile` altında | Profil | [Plan], tanıtım ekranı var |
-| Authentication | `feature/auth` | sekme dışı | [Plan] |
+| Player Profile | `feature/profile`, `feature/account` | Profil | [Var] |
+| Friends, Game History, Settings | `feature/profile` altında | Profil | [Plan], tanıtım satırı var |
+| Authentication | `feature/account` | sekme dışı | [Var] |
 | Notifications | `feature/notifications` + FCM servisi | sekme dışı | [Plan] |
 
 ## 3. Tasarım sistemi [Var]
@@ -133,20 +136,30 @@ Tüm metinler `res/values/strings.xml` içindedir ve varsayılan dil Türkçedir
 
 İstemcinin saati yalnızca görseldir; süre aşımına sunucu karar verir.
 
-## 7. Güvenlik
+## 7. Hesap [Var]
 
-- Android'e yalnızca herkese açık Supabase `anon` anahtarı girer. `service_role` ve FCM sunucu
+- `AccountManager` uygulama genelindeki tek hesap durumudur (`Loading`, `Guest`, `SignedIn`). Ekranlar
+  Supabase'i bilmez. Ağ bağlantıları `di/AccountModule` içindedir; arayüz testleri bu modülü değiştirir.
+- Yerel oyunlar (`PreferencesGameRepository`) hesabı bilmez; giriş, çıkış ve silme onlara dokunmaz.
+- SDK, uygulama arka plana geçince oturumu bellekten bırakır. Oturum isteyen her çağrı bu yüzden
+  `signedInCall` ile yapılır; önce oturumun yeniden okunmasını bekler.
+- Bağlantı yokken yenilenemeyen oturum çıkış sayılmaz.
+- E-posta bağlantıları (`com.chessarenaplus.app://auth/...`) yalnızca PKCE koduyla oturum açar. Bağlantının
+  içindeki hazır oturum anahtarları kabul edilmez; yoksa bir bağlantı kullanıcıyı yabancı hesaba sokabilirdi.
+
+## 8. Güvenlik
+
+- Android'e yalnızca herkese açık Supabase `publishable` anahtarı girer. `service_role` ve FCM sunucu
   anahtarları yalnızca sunucu ortam değişkenlerindedir. `.gitignore` anahtar dosyalarını dışarıda tutar.
 - XP, ELO ve sonuç tablolarına istemciden yazılamaz.
 - Android yedeklemesi kapalıdır; oturum bilgisi yedeğe çıkmaz. [Var]
 
-## 8. Hata yönetimi [Plan]
+## 9. Hata yönetimi [Var]
 
-Ağ katmanıyla birlikte `data` istisnaları sınırlı sayıda alan hatasına çevirir (bağlantı yok, oturum
-süresi doldu, yetki yok, sunucu hatası); arayüz bunları Türkçe metne eşler. Şu anki sürüm ağ
-kullanmadığı için bu katman bilerek eklenmemiştir.
+`supabaseCall`, ağ ve sunucu istisnalarını `AccountError` değerlerine çevirir; arayüz bunları Türkçe
+metne eşler. `data` dışına başka istisna çıkmaz.
 
-## 9. Test
+## 10. Test
 
 | Test | Kapsam |
 |---|---|
@@ -162,5 +175,11 @@ kullanmadığı için bu katman bilerek eklenmemiştir.
 | `HomeViewModelTest` | durum üretimi, yerel tarih |
 | `ColorContrastTest` | okunabilirlik |
 | `MainNavigationTest` | gerçek Activity + Hilt + gezinme (Robolectric) |
+| `AccountTest` | kayıt, giriş, profil, şifre sıfırlama, silme; yerel oyunların korunması |
+| `AccountManagerTest`, `AuthViewModelTest` | hesap durumu, form kuralları |
+| `SupabaseAccountTest` | gerçek SDK ve sahte ağ: hata çevirisi, oturum ve bağlantı güvenliği |
+| `AndroidPhotoEncoderTest` | kırpma, yön, konum bilgisinin silinmesi |
+
+Aynı testler GitHub Actions'ta da çalışır (`.github/workflows/chess-arena-plus.yml`).
 
 Çalıştırma: `./gradlew testDebugUnitTest lintDebug assembleDebug`
