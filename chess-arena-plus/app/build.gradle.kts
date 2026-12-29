@@ -14,7 +14,12 @@ android {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
         }
     }
-
+buildTypes {
+    debug {
+        buildConfigField("String", "SUPABASE_URL", "\"https://vqjwhunssevjzlwfdroc.supabase.co\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_cBC-24PGuZ5sIco2GRABPg_kJpeuHYO\"")
+    }
+}
     defaultConfig {
         applicationId = "com.chessarenaplus.app"
         minSdk = libs.versions.minSdk.get().toInt()
