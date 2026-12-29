@@ -1,11 +1,16 @@
 # Supabase kurulumu
 
-Uygulamadaki hesap özellikleri bu dört adım tamamlanınca çalışır. Hiçbiri mevcut veriyi silmez.
+Uygulamadaki hesap özellikleri bu dört adım tamamlanınca çalışır. Hiçbiri mevcut veriyi silmez veya
+değiştirmez.
 
 ## 1. Veritabanı kuralları
 
 Panel → **SQL Editor** → `migrations/20261229000000_accounts.sql` dosyasının tamamını yapıştırıp
-çalıştırın. Dosya tek işlemdir: hata verirse hiçbir değişiklik kalmaz. Tekrar çalıştırılabilir.
+çalıştırın. Dosya tek işlemdir: hata verirse hiçbir değişiklik kalmaz.
+
+Bir kez çalışır. "already exists" veya "duplicate key" hatası, eklenecek nesnelerden birinin zaten var
+olduğunu gösterir: ya kurulum daha önce yapılmıştır ya da aynı adda başka bir kural vardır. Var olanı
+silmeden önce ne olduğuna bakın.
 
 "could not create unique index" hatası, tabloda aynı kullanıcı adının iki kez bulunduğu anlamına gelir.
 Şu sorgu hangileri olduğunu gösterir:
