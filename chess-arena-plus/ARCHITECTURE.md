@@ -79,6 +79,17 @@ Boş klasör veya iskelet önceden oluşturulmaz.
 - Dinamik renk (Material You) kapalıdır; marka kimliği cihaz duvar kâğıdına göre değişmez.
 - Taş çizimleri projeye özgüdür; üçüncü taraf lisansı taşımaz.
 
+### Tahtanın akıcılığı
+
+Dokunmaya tepki, ana iş parçacığının ne kadar boş olduğuna bağlıdır. Korunması gereken kurallar:
+
+- Taş seçimi yalnızca tahtayı yeniler. Diğer bileşenler seçimi içermeyen durumu alır (`GameScreen`).
+- Tahta üç katmandır: kareler, duran taşlar, hareketli taş. Animasyon karesinde yalnızca sonuncusu çizilir.
+- Koordinat yazıları bir kez ölçülür. `TextMeasurer` önbelleği varsayılan olarak 8 kayıt tutar; 16
+  yazıyı her karede ölçmek bu yüzden önbelleği boşa çıkarır.
+- Bilgisayar hamlesinin kural hesabı arka planda yapılır; ekrana hazır durum verilir.
+- Hız, debug değil `preview` paketinde değerlendirilir.
+
 ## 4. Çoklu dil [Var]
 
 Tüm metinler `res/values/strings.xml` içindedir ve varsayılan dil Türkçedir. Yeni dil,
@@ -139,6 +150,7 @@ kullanmadığı için bu katman bilerek eklenmemiştir.
 
 | Test | Kapsam |
 |---|---|
+| `PlayableChessBoardTest` | yalnızca değişen karelerin yenilenmesi, kayan parmakla dokunma |
 | `LibraryChessRulesTest` | tüm kurallar; python-chess ile üretilmiş 60 oyunla karşılaştırma |
 | `GameViewModelTest` | seçim, terfi, geri alma, terk, beraberlik, kayıt |
 | `StockfishPlayerTest` | gerçek motor: seviyeler, iptal, zaman aşımı, yeniden başlatma |

@@ -8,6 +8,7 @@ Android Studio'da bu klasörü (`chess-arena-plus/`) açın veya:
 
 ```
 ./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew assemblePreview   # telefonda deneme: yayın gibi iyileştirilir, debug anahtarıyla imzalanır
 ```
 
 Gerekenler: JDK 21, Android SDK, NDK ve CMake (sürümler `gradle/libs.versions.toml` içinde; Android

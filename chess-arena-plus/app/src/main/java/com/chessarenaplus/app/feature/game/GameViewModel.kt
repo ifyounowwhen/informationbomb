@@ -20,7 +20,7 @@ import com.chessarenaplus.app.domain.repository.GameSlot
 import com.chessarenaplus.app.domain.repository.SavedGame
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -69,6 +69,7 @@ class GameViewModel @Inject constructor(
     private val rules: ChessRules,
     private val repository: GameRepository,
     private val computerPlayer: ComputerPlayer,
+    private val background: CoroutineDispatcher,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -84,7 +85,7 @@ class GameViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val saved = repository.load(slot)
-            timeline = withContext(Dispatchers.Default) { replay(saved?.moves.orEmpty()) }
+            timeline = withContext(background) { replay(saved?.moves.orEmpty()) }
             val restoredFully = timeline.last().history.size == saved?.moves?.size
             _uiState.value = GameUiState(
                 game = timeline.last(),
@@ -210,13 +211,16 @@ class GameViewModel @Inject constructor(
         _uiState.update { it.copy(engineFailed = false) }
         thinking = viewModelScope.launch {
             try {
-                val move = coroutineScope {
-                    val choice = async { computerPlayer.chooseMove(game, computer.difficulty) }
+                // Yeni konumun yasal hamleleri de arka planda hesaplanır; ekrana hazır durum gelir.
+                val next = coroutineScope {
+                    val reply = async(background) {
+                        rules.play(game, computerPlayer.chooseMove(game, computer.difficulty))
+                    }
                     // Anında gelen yanıt oyuncunun kendi hamlesini görmesini engeller.
                     delay(MIN_THINKING_MILLIS)
-                    choice.await()
+                    reply.await()
                 }
-                rules.play(game, move)?.let { show(timeline + it) }
+                next?.let { show(timeline + it) }
             } catch (_: EngineException) {
                 _uiState.update { it.copy(engineFailed = true) }
             }

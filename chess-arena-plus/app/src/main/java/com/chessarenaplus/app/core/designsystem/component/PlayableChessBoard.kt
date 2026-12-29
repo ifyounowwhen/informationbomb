@@ -11,24 +11,29 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -39,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import com.chessarenaplus.app.core.designsystem.theme.Anthracite
 import com.chessarenaplus.app.core.designsystem.theme.ClubGreen
 import com.chessarenaplus.app.core.designsystem.theme.Cream
@@ -46,6 +52,7 @@ import com.chessarenaplus.app.core.designsystem.theme.Gold
 import com.chessarenaplus.app.core.designsystem.theme.Wood
 import com.chessarenaplus.app.domain.model.BoardPosition
 import com.chessarenaplus.app.domain.model.Move
+import com.chessarenaplus.app.domain.model.Piece
 import com.chessarenaplus.app.domain.model.PieceColor
 import com.chessarenaplus.app.domain.model.PieceType
 import com.chessarenaplus.app.domain.model.Square
@@ -69,12 +76,13 @@ data class BoardState(
 
 /**
  * Dokunarak veya sürükleyerek oynanan tahta. Kuralları bilmez; hangi karelere gidilebildiği
- * [BoardState.targets] ile verilir.
+ * [BoardState.targets] ile verilir. [describeSquare] kare başına çağrılır; aynı nesne olarak kalmalıdır,
+ * yoksa her değişiklikte 64 karenin hepsi yeniden oluşturulur.
  */
 @Composable
 fun PlayableChessBoard(
     state: BoardState,
-    describeSquare: @Composable (Square) -> String,
+    describeSquare: (Square, Piece?, isTarget: Boolean) -> String,
     onSquareTapped: (Square) -> Unit,
     onPieceGrabbed: (Square) -> Unit,
     onPieceDropped: (Square) -> Unit,
@@ -90,6 +98,8 @@ fun PlayableChessBoard(
     LaunchedEffect(progress) {
         progress.animateTo(1f, tween(MOVE_ANIMATION_MS, easing = FastOutSlowInEasing))
     }
+    val isSliding by remember(progress) { derivedStateOf { progress.value < 1f } }
+    val draggedFrom by remember { derivedStateOf { drag?.from } }
     val textMeasurer = rememberTextMeasurer()
 
     Box(
@@ -112,7 +122,15 @@ fun PlayableChessBoard(
                         return@awaitEachGesture
                     }
                     val piece = currentState.position.pieceAt(from)
-                    if (piece == null || piece.color != currentState.movableColor) return@awaitEachGesture
+                    if (piece == null || piece.color != currentState.movableColor) {
+                        // Aceleyle dokunan parmak biraz kayar; aynı karede kalktıysa bu yine dokunmadır.
+                        val released = drag(dragStart.id) { change ->
+                            change.consume()
+                            position = change.position
+                        }
+                        if (released && squareAt(position, squareSize, currentState.whiteAtBottom) == from) tapped(from)
+                        return@awaitEachGesture
+                    }
 
                     grabbed(from)
                     drag = Drag(from, position)
@@ -131,12 +149,21 @@ fun PlayableChessBoard(
                 }
             },
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val square = size.minDimension / BoardPosition.SIZE
-            drawSquares(state, square, textMeasurer)
-            drawPieces(state, square, progress.value, drag)
+        // Kareler, duran taşlar ve hareketli taş ayrı katmandadır: kayan veya sürüklenen taş her karede
+        // yalnızca kendini yeniden çizdirir.
+        Spacer(
+            Modifier.fillMaxSize().graphicsLayer().drawWithCache {
+                val labels = BoardLabels(textMeasurer, squareSize = size.minDimension / BoardPosition.SIZE, density = this)
+                onDrawBehind { drawSquares(currentState, size.minDimension / BoardPosition.SIZE, labels) }
+            },
+        )
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+            drawRestingPieces(state, size.minDimension / BoardPosition.SIZE, isSliding, draggedFrom)
         }
-        SquareSemantics(state, describeSquare, onSquareTapped)
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+            drawMovingPieces(state, size.minDimension / BoardPosition.SIZE, progress.value, drag)
+        }
+        SquareSemantics(state, describeSquare, onSquareTapped = { tapped(it) })
     }
 }
 
@@ -178,8 +205,14 @@ private fun Square.origin(squareSize: Float, whiteAtBottom: Boolean): Offset =
         Offset((7 - file) * squareSize, rank * squareSize)
     }
 
-private fun DrawScope.drawSquares(state: BoardState, size: Float, textMeasurer: TextMeasurer) {
-    val labelStyle = TextStyle(fontSize = (size * 0.2f).toSp(), fontWeight = FontWeight.Bold)
+/** Kenardaki koordinat yazıları. Ölçmek pahalıdır; tahtanın boyutu değişmedikçe yeniden ölçülmez. */
+private class BoardLabels(textMeasurer: TextMeasurer, squareSize: Float, density: Density) {
+    private val style = with(density) { TextStyle(fontSize = (squareSize * 0.2f).toSp(), fontWeight = FontWeight.Bold) }
+    val ranks = List(BoardPosition.SIZE) { textMeasurer.measure("${it + 1}", style) }
+    val files = List(BoardPosition.SIZE) { textMeasurer.measure("${'a' + it}", style) }
+}
+
+private fun DrawScope.drawSquares(state: BoardState, size: Float, labels: BoardLabels) {
     for (row in 0..7) {
         for (column in 0..7) {
             val square = squareFor(row, column, state.whiteAtBottom)
@@ -208,11 +241,10 @@ private fun DrawScope.drawSquares(state: BoardState, size: Float, textMeasurer: 
 
             val labelColor = if (isLight) Color(0xFF7A5230) else Cream
             if (column == 0) {
-                val label = textMeasurer.measure("${square.rank + 1}", labelStyle)
-                drawText(label, labelColor, origin + Offset(size * 0.05f, size * 0.01f))
+                drawText(labels.ranks[square.rank], labelColor, origin + Offset(size * 0.05f, size * 0.01f))
             }
             if (row == 7) {
-                val label = textMeasurer.measure("${'a' + square.file}", labelStyle)
+                val label = labels.files[square.file]
                 drawText(
                     label,
                     labelColor,
@@ -223,11 +255,12 @@ private fun DrawScope.drawSquares(state: BoardState, size: Float, textMeasurer: 
     }
 }
 
-private fun DrawScope.drawPieces(state: BoardState, size: Float, progress: Float, drag: Drag?) {
-    val sliding = if (progress < 1f) slidingPieces(state) else emptyMap()
-    val pieces = state.position.pieces()
-    pieces.filter { (square, _) -> square !in sliding && square != drag?.from }.forEach { (square, piece) ->
-        drawPiece(piece, square.origin(size, state.whiteAtBottom), size)
+private fun DrawScope.drawRestingPieces(state: BoardState, size: Float, isSliding: Boolean, draggedFrom: Square?) {
+    val sliding = if (isSliding) slidingPieces(state) else emptyMap()
+    state.position.pieces().forEach { (square, piece) ->
+        if (square !in sliding && square != draggedFrom) {
+            drawPiece(piece, square.origin(size, state.whiteAtBottom), size)
+        }
     }
 
     // Hedef işaretleri alınacak taşın üstünde de görünmelidir.
@@ -239,12 +272,16 @@ private fun DrawScope.drawPieces(state: BoardState, size: Float, progress: Float
             drawCircle(ClubGreen.copy(alpha = 0.8f), size * 0.45f, center, style = Stroke(size * 0.07f))
         }
     }
+}
 
-    pieces.forEach { (square, piece) ->
-        val from = sliding[square] ?: return@forEach
-        val start = from.origin(size, state.whiteAtBottom)
-        val end = square.origin(size, state.whiteAtBottom)
-        drawPiece(piece, start + (end - start) * progress, size)
+private fun DrawScope.drawMovingPieces(state: BoardState, size: Float, progress: Float, drag: Drag?) {
+    if (progress < 1f) {
+        slidingPieces(state).forEach { (to, from) ->
+            val piece = state.position.pieceAt(to) ?: return@forEach
+            val start = from.origin(size, state.whiteAtBottom)
+            val end = to.origin(size, state.whiteAtBottom)
+            drawPiece(piece, start + (end - start) * progress, size)
+        }
     }
 
     if (drag != null) {
@@ -269,11 +306,14 @@ private fun slidingPieces(state: BoardState): Map<Square, Square> {
     return mapOf(move.to to move.from, rook)
 }
 
-/** Ekran okuyucular için her kareyi ayrı ve etkinleştirilebilir bir öğe yapar; çizim ve dokunma alttadır. */
+/**
+ * Ekran okuyucular için her kareyi ayrı ve etkinleştirilebilir bir öğe yapar; çizim ve dokunma alttadır.
+ * Bir hamlede yalnızca içeriği değişen kareler yeniden oluşturulur.
+ */
 @Composable
 private fun SquareSemantics(
     state: BoardState,
-    describeSquare: @Composable (Square) -> String,
+    describeSquare: (Square, Piece?, isTarget: Boolean) -> String,
     onSquareTapped: (Square) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -281,22 +321,41 @@ private fun SquareSemantics(
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 for (column in 0..7) {
                     val square = squareFor(row, column, state.whiteAtBottom)
-                    val description = describeSquare(square)
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .semantics {
-                                contentDescription = description
-                                selected = square == state.selected
-                                onClick {
-                                    onSquareTapped(square)
-                                    true
-                                }
-                            },
+                    SquareNode(
+                        square = square,
+                        piece = state.position.pieceAt(square),
+                        isTarget = square in state.targets,
+                        isSelected = square == state.selected,
+                        describeSquare = describeSquare,
+                        onSquareTapped = onSquareTapped,
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun RowScope.SquareNode(
+    square: Square,
+    piece: Piece?,
+    isTarget: Boolean,
+    isSelected: Boolean,
+    describeSquare: (Square, Piece?, isTarget: Boolean) -> String,
+    onSquareTapped: (Square) -> Unit,
+) {
+    val description = describeSquare(square, piece, isTarget)
+    Box(
+        Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .semantics {
+                contentDescription = description
+                selected = isSelected
+                onClick {
+                    onSquareTapped(square)
+                    true
+                }
+            },
+    )
 }

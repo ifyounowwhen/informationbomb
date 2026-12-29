@@ -21,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -74,7 +76,7 @@ class GameViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(): GameViewModel = GameViewModel(LibraryChessRules(), repository, computer, SavedStateHandle()).also { viewModel ->
+    private fun viewModel(): GameViewModel = GameViewModel(LibraryChessRules(), repository, computer, dispatcher, SavedStateHandle()).also { viewModel ->
         runBlocking { viewModel.uiState.first { it.game != null } }
     }
 
@@ -341,5 +343,29 @@ class GameViewModelTest {
         computerReplies("e7e5")
 
         assertEquals(listOf("e2e4", "e7e5"), viewModel.moves)
+    }
+
+    @Test
+    fun `bilgisayar hamlesinin kural hesabi arka planda yapilir`() {
+        val background = StandardTestDispatcher(TestCoroutineScheduler())
+        repository.saved = SavedGame(emptyList(), computer = ComputerOpponent(ComputerDifficulty.HARD, PieceColor.WHITE))
+        val viewModel = GameViewModel(LibraryChessRules(), repository, computer, background, SavedStateHandle())
+        background.scheduler.advanceUntilIdle()
+        viewModel.play("e2e4")
+        background.scheduler.advanceUntilIdle()
+
+        computerReplies("e7e5")
+        assertEquals(listOf("e2e4"), viewModel.moves)
+
+        viewModel.undo()
+        background.scheduler.advanceUntilIdle()
+        assertTrue("geri alınan oyuna eski yanıt gelmemeli", viewModel.moves.isEmpty())
+
+        viewModel.play("d2d4")
+        background.scheduler.advanceUntilIdle()
+        computerReplies("d7d5")
+        background.scheduler.advanceUntilIdle()
+        assertEquals(listOf("d2d4", "d7d5"), viewModel.moves)
+        assertTrue(viewModel.state.canPlay)
     }
 }

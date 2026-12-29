@@ -19,6 +19,8 @@ import dagger.hilt.components.SingletonComponent
 import java.io.File
 import java.time.Clock
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -36,6 +38,10 @@ abstract class AppModule {
     companion object {
         @Provides
         fun provideClock(): Clock = Clock.systemDefaultZone()
+
+        /** İşlemci kullanan işler (kural hesabı) için; ana iş parçacığı dokunmalara kalır. */
+        @Provides
+        fun provideBackgroundDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
         /** Android, motoru kurulumda yerel kütüphane klasörüne çıkarır (bkz. src/main/cpp). */
         @Provides

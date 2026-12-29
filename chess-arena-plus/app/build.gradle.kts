@@ -18,8 +18,8 @@ android {
         applicationId = "com.chessarenaplus.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
     }
 
     ndkVersion = libs.versions.ndk.get()
@@ -53,6 +53,13 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+        // Telefonda elle deneme: yayın sürümü gibi iyileştirilir, debug anahtarıyla imzalanır. Debug
+        // paketinde Android kodu iyileştirmediği için Compose arayüzü gerçekte olduğundan yavaş çalışır.
+        create("preview") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
 
