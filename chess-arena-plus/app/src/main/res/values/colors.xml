@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yalnızca Compose başlamadan önce gereken renkler. Asıl palet: core/designsystem/theme/Color.kt -->
+<resources>
+    <color name="window_background">#F1E8D5</color>
+    <color name="launcher_background">#183D32</color>
+</resources>

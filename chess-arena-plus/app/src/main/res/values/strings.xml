@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Varsayılan dil Türkçedir. Yeni diller values-en/ gibi klasörlerle eklenir. -->
+<resources>
+    <string name="app_name">Chess Arena Plus</string>
+
+    <string name="nav_home">Ana Sayfa</string>
+    <string name="nav_play">Oyna</string>
+    <string name="nav_training">Eğitim</string>
+    <string name="nav_leaderboard">Sıralama</string>
+    <string name="nav_profile">Profil</string>
+
+    <string name="badge_coming_soon">Yakında</string>
+    <string name="board_description">Satranç tahtası: %1$s</string>
+
+    <string name="home_opening_label">Günün açılışı</string>
+    <string name="home_play_title">Oyun seç</string>
+    <string name="home_online_title">Canlı oyun</string>
+    <string name="home_online_body">1+0\'dan 15+10\'a süre seçenekleri</string>
+    <string name="home_computer_title">Bilgisayara karşı</string>
+    <string name="home_computer_body">Kolay, Zor ve Usta seviyeleri</string>
+    <string name="home_discover_title">Keşfet</string>
+    <string name="home_training_title">Satranç öğren</string>
+    <string name="home_training_body">Dersler ve bulmacalar</string>
+    <string name="home_leaderboard_title">Sıralamalar</string>
+    <string name="home_leaderboard_body">Bullet, Blitz ve Rapid tabloları</string>
+
+    <string name="opening_italian_name">İtalyan Açılışı</string>
+    <string name="opening_italian_moves">1.e4 e5 2.Af3 Ac6 3.Fc4</string>
+    <string name="opening_italian_idea">Beyaz fili hızla geliştirir ve siyahın zayıf noktası f7\'ye bakar.</string>
+    <string name="opening_spanish_name">İspanyol Açılışı</string>
+    <string name="opening_spanish_moves">1.e4 e5 2.Af3 Ac6 3.Fb5</string>
+    <string name="opening_spanish_idea">Beyaz, e5 piyonunu koruyan ata baskı yaparak merkez için uzun vadeli bir mücadele başlatır.</string>
+    <string name="opening_sicilian_name">Sicilya Savunması</string>
+    <string name="opening_sicilian_moves">1.e4 c5</string>
+    <string name="opening_sicilian_idea">Siyah, d4 karesini kanattan kontrol eder ve dengesiz, keskin konumlar arar.</string>
+    <string name="opening_french_name">Fransız Savunması</string>
+    <string name="opening_french_moves">1.e4 e6</string>
+    <string name="opening_french_idea">Siyah, d5 sürüşünü hazırlayarak sağlam bir piyon zinciri kurar.</string>
+    <string name="opening_caro_kann_name">Caro-Kann Savunması</string>
+    <string name="opening_caro_kann_moves">1.e4 c6</string>
+    <string name="opening_caro_kann_idea">Siyah, d5 sürüşünü c piyonuyla destekler ve beyaz kareli filinin yolunu açık tutar.</string>
+    <string name="opening_queens_gambit_name">Vezir Gambiti</string>
+    <string name="opening_queens_gambit_moves">1.d4 d5 2.c4</string>
+    <string name="opening_queens_gambit_idea">Beyaz, merkezde üstünlük kurmak için c piyonunu geçici olarak sunar.</string>
+    <string name="opening_kings_indian_name">Şah Hint Savunması</string>
+    <string name="opening_kings_indian_moves">1.d4 Af6 2.c4 g6</string>
+    <string name="opening_kings_indian_idea">Siyah önce merkezi bırakır, sonra g7 filiyle ona karşı saldırıya geçer.</string>
+
+    <string name="play_intro">Arkadaşınla veya bilgisayara karşı oyna. Canlı oyun geliştiriliyor.</string>
+    <string name="play_online_title">Canlı oyun</string>
+    <string name="category_bullet">Bullet</string>
+    <string name="category_blitz">Blitz</string>
+    <string name="category_rapid">Rapid</string>
+    <string name="play_custom_time">Özel süre</string>
+    <string name="difficulty_easy">Kolay</string>
+    <string name="difficulty_hard">Zor</string>
+    <string name="difficulty_master">Usta</string>
+
+    <string name="training_intro">Eğitim içerikleri hazırlanıyor.</string>
+    <string name="training_lessons_title">Dersler</string>
+    <string name="training_lessons_body">Taşların hareketlerinden oyun sonlarına adım adım konular</string>
+    <string name="training_puzzles_title">Bulmacalar</string>
+    <string name="training_puzzles_body">Mat ve taktik alıştırmaları</string>
+
+    <string name="leaderboard_intro">Sıralama, dereceli canlı maçlar açıldığında başlayacak.</string>
+    <string name="leaderboard_rating_title">ELO sıralaması</string>
+    <string name="leaderboard_rating_body">Bullet, Blitz ve Rapid için ayrı tablolar</string>
+    <string name="leaderboard_xp_title">XP ligi</string>
+    <string name="leaderboard_xp_body">Eğitim, maç ve görevlerden kazanılan puanlar</string>
+
+    <string name="profile_intro">Şu anda misafir olarak geziyorsun. Hesap açma özelliği geliştiriliyor.</string>
+    <string name="profile_account_title">Oyuncu hesabı</string>
+    <string name="profile_account_body">Kullanıcı adı, avatar ve arkadaşlar</string>
+    <string name="profile_history_title">Oyun geçmişi</string>
+    <string name="profile_history_body">Oynadığın maçlar ve hamle kayıtları</string>
+    <string name="profile_settings_title">Ayarlar</string>
+    <string name="profile_settings_body">Tahta, ses ve bildirim tercihleri</string>
+
+    <string name="local_game_title">İki kişi, tek telefon</string>
+    <string name="local_game_body">Yanındaki arkadaşınla hemen oyna</string>
+
+    <string name="action_back">Geri</string>
+    <string name="action_cancel">Vazgeç</string>
+    <string name="action_new_game">Yeni oyun</string>
+    <string name="action_undo">Geri al</string>
+    <string name="action_flip">Çevir</string>
+    <string name="action_draw">Berabere</string>
+    <string name="action_resign">Terk et</string>
+
+    <string name="color_white">Beyaz</string>
+    <string name="color_black">Siyah</string>
+    <string name="piece_pawn">piyon</string>
+    <string name="piece_knight">at</string>
+    <string name="piece_bishop">fil</string>
+    <string name="piece_rook">kale</string>
+    <string name="piece_queen">vezir</string>
+    <string name="piece_king">şah</string>
+    <string name="piece_with_color">%1$s %2$s</string>
+    <string name="square_empty">%1$s, boş</string>
+    <string name="square_with_piece">%1$s, %2$s</string>
+    <string name="square_target">oynanabilir</string>
+    <string name="captured_description">%1$s tarafının aldığı taş sayısı: %2$d</string>
+    <string name="advantage">+%1$d</string>
+
+    <string name="turn_white">Sıra beyazda</string>
+    <string name="turn_black">Sıra siyahta</string>
+    <string name="status_check">Şah çekildi</string>
+    <string name="status_move_number">%1$d. hamle</string>
+    <string name="history_empty">Hamleler burada görünecek</string>
+    <string name="history_white_move">%1$d. %2$s</string>
+
+    <string name="result_white_wins">Beyaz kazandı</string>
+    <string name="result_black_wins">Siyah kazandı</string>
+    <string name="result_draw">Berabere</string>
+    <string name="reason_checkmate">Şah mat</string>
+    <string name="reason_resignation">Oyun terk edildi</string>
+    <string name="reason_stalemate">Pat: yapılabilecek yasal hamle yok</string>
+    <string name="reason_insufficient_material">Mat edecek kadar taş kalmadı</string>
+    <string name="reason_threefold">Aynı konum üç kez oluştu</string>
+    <string name="reason_fivefold">Aynı konum beş kez oluştu</string>
+    <string name="reason_fifty_move">50 hamledir taş alınmadı, piyon oynanmadı</string>
+    <string name="reason_seventy_five_move">75 hamledir taş alınmadı, piyon oynanmadı</string>
+    <string name="reason_agreement">Oyuncular anlaştı</string>
+
+    <string name="promotion_title">Piyonu neye dönüştürelim?</string>
+    <string name="resign_title">Oyunu terk et?</string>
+    <string name="resign_white_body">Beyaz oyunu terk eder, siyah kazanır.</string>
+    <string name="resign_black_body">Siyah oyunu terk eder, beyaz kazanır.</string>
+    <string name="draw_title">Berabere bitir?</string>
+    <string name="draw_agreement_body">İki oyuncu da kabul ediyorsa oyun berabere biter.</string>
+    <string name="draw_claim_body">%1$s. Beraberlik talep edebilirsin.</string>
+    <string name="new_game_title">Yeni oyun başlat?</string>
+    <string name="new_game_body">Devam eden oyun silinir.</string>
+
+    <string name="action_retry">Tekrar dene</string>
+    <string name="action_start">Oyunu başlat</string>
+    <string name="action_continue">Devam eden oyuna dön</string>
+    <string name="computer_setup_intro">Seviyeni ve taşlarının rengini seç. İnternet gerekmez.</string>
+    <string name="computer_level_title">Seviye</string>
+    <string name="computer_color_title">Taşlarının rengi</string>
+    <string name="color_random">Rastgele</string>
+    <string name="difficulty_easy_body">Yeni başlayanlar için; sık hata yapar</string>
+    <string name="difficulty_hard_body">Kulüp oyuncusu düzeyinde</string>
+    <string name="difficulty_master_body">Motorun tam gücü; yenmek neredeyse imkânsız</string>
+    <string name="computer_replace_warning">Yeni oyun başlatırsan devam eden oyun silinir.</string>
+    <string name="computer_thinking">Bilgisayar düşünüyor</string>
+    <string name="computer_failed">Yanıt alınamadı</string>
+    <string name="turn_yours">Sıra sende</string>
+    <string name="player_you">Sen</string>
+    <string name="player_computer">Bilgisayar (%1$s)</string>
+    <string name="result_you_win">Kazandın</string>
+    <string name="result_computer_wins">Bilgisayar kazandı</string>
+    <string name="resign_computer_body">Oyunu terk edersen bilgisayar kazanır.</string>
+
+    <string name="licenses_title">Hakkında ve lisanslar</string>
+    <string name="licenses_row_body">Açık kaynak bilgisi</string>
+    <string name="licenses_app">Chess Arena Plus özgür yazılımdır. GNU Genel Kamu Lisansı sürüm 3 (GPLv3) koşullarıyla kullanabilir, inceleyebilir, değiştirebilir ve paylaşabilirsin. Hiçbir garanti verilmez.</string>
+    <string name="licenses_source">Kaynak kodu</string>
+    <string name="licenses_stockfish">Bilgisayar rakibi, Stockfish 15.1 satranç motorunu kullanır. Telif hakkı Stockfish geliştiricilerine aittir; GPLv3 ile lisanslanmıştır.</string>
+    <string name="licenses_apache">Uygulama ayrıca Google ve JetBrains\'in AndroidX, Jetpack Compose, Hilt ve Kotlin kütüphanelerini kullanır (Apache License 2.0).</string>
+    <string name="licenses_chessgame_title">chessgame (MIT)</string>
+    <string name="licenses_gpl_title">GPLv3 metni (İngilizce)</string>
+</resources>
