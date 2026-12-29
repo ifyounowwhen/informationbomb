@@ -43,6 +43,7 @@ fun LicensesScreen(onBack: () -> Unit) {
         Text(stringResource(R.string.licenses_stockfish))
         Text(stringResource(R.string.licenses_apache))
         LicenseText(stringResource(R.string.licenses_chessgame_title), R.raw.license_chessgame)
+        LicenseText(stringResource(R.string.licenses_supabase_title), R.raw.license_supabase)
         LicenseText(stringResource(R.string.licenses_gpl_title), R.raw.license_gpl_3)
     }
 }
