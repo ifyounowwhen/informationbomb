@@ -32,11 +32,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -80,10 +83,10 @@ class GameActions(
 @Composable
 fun GameRoute(onBack: () -> Unit, viewModel: GameViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    GameScreen(
-        uiState = uiState,
-        actions = GameActions(
-            onBack = onBack,
+    val currentOnBack by rememberUpdatedState(onBack)
+    val actions = remember(viewModel) {
+        GameActions(
+            onBack = { currentOnBack() },
             onSquareTapped = viewModel::onSquareTapped,
             onPieceGrabbed = viewModel::onPieceGrabbed,
             onPieceDropped = viewModel::onPieceDropped,
@@ -95,8 +98,9 @@ fun GameRoute(onBack: () -> Unit, viewModel: GameViewModel = hiltViewModel()) {
             onResign = viewModel::resign,
             onNewGame = viewModel::newGame,
             onRetryComputer = viewModel::retryComputerMove,
-        ),
-    )
+        )
+    }
+    GameScreen(uiState, actions)
 }
 
 internal enum class GameDialog { DRAW, RESIGN, NEW_GAME }
@@ -105,19 +109,22 @@ internal enum class GameDialog { DRAW, RESIGN, NEW_GAME }
 fun GameScreen(uiState: GameUiState, actions: GameActions) {
     val game = uiState.game ?: return // Kayıt okunurken (birkaç milisaniye) boş kalır.
     var dialog by rememberSaveable { mutableStateOf<GameDialog?>(null) }
+    // Taş seçimi yalnızca tahtayı ilgilendirir. Seçimsiz durum aynı nesne kaldığı sürece Compose
+    // başlığı, hamle listesini ve düğmeleri atlar; seçim bu sayede bir karede görünür.
+    val panel = uiState.copy(selected = null, pendingPromotion = null).let { remember(it) { it } }
     // Bitmiş veya boş oyunda kaybedilecek bir şey yoktur; onay sorulmaz.
-    val requestNewGame = { if (uiState.isOngoing && game.history.isNotEmpty()) dialog = GameDialog.NEW_GAME else actions.onNewGame() }
+    val requestNewGame = { if (panel.isOngoing && game.history.isNotEmpty()) dialog = GameDialog.NEW_GAME else actions.onNewGame() }
 
     BoxWithConstraints(Modifier.fillMaxSize().keepScreenOn()) {
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize()) {
                 Board(uiState, game, actions, Modifier.fillMaxHeight())
                 Column(Modifier.weight(1f)) {
-                    GameHeader(uiState, game, actions, requestNewGame)
-                    PlayerRow(uiState, game, topColor(uiState))
+                    GameHeader(panel, game, actions, requestNewGame)
+                    PlayerRow(panel, game, topColor(panel))
                     MoveList(game.history, Modifier.weight(1f))
-                    PlayerRow(uiState, game, topColor(uiState).opposite)
-                    GameControls(uiState, actions, { dialog = it })
+                    PlayerRow(panel, game, topColor(panel).opposite)
+                    GameControls(panel, actions, { dialog = it })
                 }
             }
         } else {
@@ -125,8 +132,8 @@ fun GameScreen(uiState: GameUiState, actions: GameActions) {
             // liste tek satıra iner ve tahta kalan yüksekliğe sığar.
             val hasRoomForList = maxHeight - maxWidth > 330.dp
             Column(Modifier.fillMaxSize()) {
-                GameHeader(uiState, game, actions, requestNewGame)
-                PlayerRow(uiState, game, topColor(uiState))
+                GameHeader(panel, game, actions, requestNewGame)
+                PlayerRow(panel, game, topColor(panel))
                 if (hasRoomForList) {
                     Board(uiState, game, actions, Modifier.fillMaxWidth())
                 } else {
@@ -134,13 +141,13 @@ fun GameScreen(uiState: GameUiState, actions: GameActions) {
                         Board(uiState, game, actions)
                     }
                 }
-                PlayerRow(uiState, game, topColor(uiState).opposite)
+                PlayerRow(panel, game, topColor(panel).opposite)
                 if (hasRoomForList) {
                     MoveList(game.history, Modifier.weight(1f))
                 } else {
                     MoveStrip(game.history)
                 }
-                GameControls(uiState, actions, { dialog = it })
+                GameControls(panel, actions, { dialog = it })
             }
         }
     }
@@ -157,19 +164,22 @@ private fun topColor(uiState: GameUiState) = if (uiState.whiteAtBottom) PieceCol
 
 @Composable
 private fun Board(uiState: GameUiState, game: ChessGame, actions: GameActions, modifier: Modifier = Modifier) {
-    val targets = uiState.targets
+    val resources = LocalResources.current
+    val describe: (Square, Piece?, Boolean) -> String = remember(resources) {
+        { square, piece, isTarget -> resources.describeSquare(square, piece, isTarget) }
+    }
     PlayableChessBoard(
         state = BoardState(
             position = game.board,
             ply = game.history.size,
             lastMove = game.history.lastOrNull()?.move,
             selected = uiState.selected,
-            targets = targets,
+            targets = uiState.targets,
             checkedKing = if (game.isCheck) game.kingSquare(game.sideToMove) else null,
             movableColor = game.sideToMove.takeIf { uiState.canPlay },
             whiteAtBottom = uiState.whiteAtBottom,
         ),
-        describeSquare = { square -> describeSquare(square, game.board.pieceAt(square), square in targets) },
+        describeSquare = describe,
         onSquareTapped = actions.onSquareTapped,
         onPieceGrabbed = actions.onPieceGrabbed,
         onPieceDropped = actions.onPieceDropped,
@@ -213,7 +223,8 @@ private fun GameHeader(uiState: GameUiState, game: ChessGame, actions: GameActio
                 title,
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 22.sp),
+                // Büyük adım: başlık her hamlede değişir ve her deneme yazıyı yeniden ölçer.
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 22.sp, stepSize = 4.sp),
             )
             Text(
                 subtitle,
@@ -308,23 +319,32 @@ private fun MoveList(history: List<PlayedMove>, modifier: Modifier = Modifier) {
         }
         LazyColumn(state = listState, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             itemsIndexed(turns) { index, turn ->
-                Row(Modifier.padding(vertical = 3.dp)) {
-                    Text(
-                        "${index + 1}.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(44.dp),
-                    )
-                    turn.forEachIndexed { side, move ->
-                        MoveText(
-                            text = turkishNotation(move.san),
-                            isLast = index * 2 + side == history.lastIndex,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (turn.size == 1) Box(Modifier.weight(1f))
-                }
+                TurnRow(
+                    number = index + 1,
+                    white = turn[0].san,
+                    black = turn.getOrNull(1)?.san,
+                    lastSide = if (index == turns.lastIndex) turn.lastIndex else null,
+                )
             }
+        }
+    }
+}
+
+/** Yalnızca metin alır; yeni hamlede eski satırlar bu sayede yeniden oluşturulmaz. */
+@Composable
+private fun TurnRow(number: Int, white: String, black: String?, lastSide: Int?) {
+    Row(Modifier.padding(vertical = 3.dp)) {
+        Text(
+            "$number.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(44.dp),
+        )
+        MoveText(turkishNotation(white), isLast = lastSide == 0, Modifier.weight(1f))
+        if (black == null) {
+            Box(Modifier.weight(1f))
+        } else {
+            MoveText(turkishNotation(black), isLast = lastSide == 1, Modifier.weight(1f))
         }
     }
 }
@@ -407,7 +427,7 @@ private fun RowScope.ControlButton(
     TextButton(onClick = onClick, enabled = enabled, modifier = Modifier.weight(1f)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(painterResource(icon), contentDescription = null)
-            Text(label, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp))
+            Text(label, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp, stepSize = 1.sp))
         }
     }
 }

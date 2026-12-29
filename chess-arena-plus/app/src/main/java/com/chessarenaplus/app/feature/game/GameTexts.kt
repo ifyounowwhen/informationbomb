@@ -1,5 +1,6 @@
 package com.chessarenaplus.app.feature.game
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -81,12 +82,12 @@ internal fun describePiece(piece: Piece): String =
     stringResource(R.string.piece_with_color, stringResource(piece.color.label), stringResource(piece.type.label))
 
 /** Ekran okuyucu metni, örneğin "e4, Beyaz piyon, oynanabilir". */
-@Composable
-internal fun describeSquare(square: Square, piece: Piece?, isTarget: Boolean): String {
+internal fun Resources.describeSquare(square: Square, piece: Piece?, isTarget: Boolean): String {
     val content = if (piece == null) {
-        stringResource(R.string.square_empty, square.name)
+        getString(R.string.square_empty, square.name)
     } else {
-        stringResource(R.string.square_with_piece, square.name, describePiece(piece))
+        val name = getString(R.string.piece_with_color, getString(piece.color.label), getString(piece.type.label))
+        getString(R.string.square_with_piece, square.name, name)
     }
-    return if (isTarget) content + ", " + stringResource(R.string.square_target) else content
+    return if (isTarget) content + ", " + getString(R.string.square_target) else content
 }
