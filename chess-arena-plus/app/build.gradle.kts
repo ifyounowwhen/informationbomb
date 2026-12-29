@@ -14,18 +14,18 @@ android {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
         }
     }
-buildTypes {
-    debug {
-        buildConfigField("String", "SUPABASE_URL", "\"https://vqjwhunssevjzlwfdroc.supabase.co\"")
-        buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_cBC-24PGuZ5sIco2GRABPg_kJpeuHYO\"")
-    }
-}
+
     defaultConfig {
         applicationId = "com.chessarenaplus.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 4
         versionName = "0.3.1"
+
+        // İkisi de herkese açık değerlerdir; yetkiyi veritabanındaki RLS kuralları belirler. Gizli anahtar
+        // (service_role, sb_secret_...) buraya asla yazılmaz.
+        buildConfigField("String", "SUPABASE_URL", "\"https://vqjwhunssevjzlwfdroc.supabase.co\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_cBC-24PGuZ5sIco2GRABPg_kJpeuHYO\"")
     }
 
     ndkVersion = libs.versions.ndk.get()
@@ -75,9 +75,9 @@ buildTypes {
     }
 
     buildFeatures {
-    compose = true
-    buildConfig = true
-}
+        compose = true
+        buildConfig = true
+    }
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -127,10 +127,11 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.kotlinx.coroutines.android)
+
     implementation(platform(libs.supabase.bom))
-implementation(libs.supabase.auth)
-implementation(libs.supabase.postgrest)
-implementation(libs.ktor.client.android)
+    implementation(libs.supabase.auth)
+    implementation(libs.supabase.postgrest)
+    implementation(libs.ktor.client.android)
 
     implementation(libs.chessgame)
 
