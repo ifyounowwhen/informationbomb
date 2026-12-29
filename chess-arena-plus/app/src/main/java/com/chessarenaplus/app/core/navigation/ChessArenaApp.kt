@@ -1,5 +1,6 @@
 package com.chessarenaplus.app.core.navigation
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -22,18 +23,31 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.chessarenaplus.app.domain.repository.GameSlot
 import com.chessarenaplus.app.feature.about.LicensesScreen
+import com.chessarenaplus.app.feature.account.AccountLinkDialog
+import com.chessarenaplus.app.feature.account.AuthRoute
+import com.chessarenaplus.app.feature.account.DeleteAccountRoute
+import com.chessarenaplus.app.feature.account.EditProfileRoute
+import com.chessarenaplus.app.feature.account.NewPasswordRoute
 import com.chessarenaplus.app.feature.computer.ComputerSetupRoute
 import com.chessarenaplus.app.feature.game.GameRoute
 import com.chessarenaplus.app.feature.game.GameViewModel
 import com.chessarenaplus.app.feature.home.HomeRoute
 import com.chessarenaplus.app.feature.leaderboard.LeaderboardScreen
 import com.chessarenaplus.app.feature.play.PlayScreen
-import com.chessarenaplus.app.feature.profile.ProfileScreen
+import com.chessarenaplus.app.feature.profile.ProfileRoute
 import com.chessarenaplus.app.feature.training.TrainingScreen
 
 private const val GAME_ROUTE = "game/{${GameViewModel.SLOT_ARGUMENT}}"
 private const val COMPUTER_SETUP_ROUTE = "computer_setup"
 private const val LICENSES_ROUTE = "licenses"
+private const val AUTH_ROUTE = "auth"
+private const val NEW_PASSWORD_ROUTE = "new_password"
+private const val EDIT_PROFILE_ROUTE = "edit_profile"
+private const val DELETE_ACCOUNT_ROUTE = "delete_account"
+
+/** Tüm yüksekliği kullanan veya klavye açan ekranlarda sekme çubuğu görünmez. */
+private val ROUTES_WITHOUT_TABS =
+    setOf(GAME_ROUTE, AUTH_ROUTE, NEW_PASSWORD_ROUTE, EDIT_PROFILE_ROUTE, DELETE_ACCOUNT_ROUTE)
 
 @Composable
 fun ChessArenaApp() {
@@ -42,9 +56,8 @@ fun ChessArenaApp() {
 
     Scaffold(
         bottomBar = {
-            // Oyun ekranı tüm yüksekliği kullanır; sekme çubuğu yalnızca ana bölümlerde görünür.
             val currentRoute = backStackEntry?.destination?.route
-            if (currentRoute != GAME_ROUTE) {
+            if (currentRoute !in ROUTES_WITHOUT_TABS) {
                 MainNavigationBar(currentRoute, onSelect = navController::navigateToTopLevel)
             }
         },
@@ -52,13 +65,14 @@ fun ChessArenaApp() {
         NavHost(
             navController = navController,
             startDestination = TopLevelDestination.HOME.route,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
         ) {
             composable(TopLevelDestination.HOME.route) {
                 HomeRoute(
                     onNavigate = navController::navigateToTopLevel,
                     onPlayLocalGame = { navController.navigateToGame(GameSlot.LOCAL) },
                     onPlayComputer = navController::navigateToComputerSetup,
+                    onSignIn = { navController.navigateOnce(AUTH_ROUTE) },
                 )
             }
             composable(TopLevelDestination.PLAY.route) {
@@ -70,7 +84,11 @@ fun ChessArenaApp() {
             composable(TopLevelDestination.TRAINING.route) { TrainingScreen() }
             composable(TopLevelDestination.LEADERBOARD.route) { LeaderboardScreen() }
             composable(TopLevelDestination.PROFILE.route) {
-                ProfileScreen(onOpenLicenses = { navController.navigate(LICENSES_ROUTE) { launchSingleTop = true } })
+                ProfileRoute(
+                    onSignIn = { navController.navigateOnce(AUTH_ROUTE) },
+                    onEditProfile = { navController.navigateOnce(EDIT_PROFILE_ROUTE) },
+                    onOpenLicenses = { navController.navigateOnce(LICENSES_ROUTE) },
+                )
             }
             composable(COMPUTER_SETUP_ROUTE) {
                 ComputerSetupRoute(
@@ -79,9 +97,29 @@ fun ChessArenaApp() {
                 )
             }
             composable(LICENSES_ROUTE) { LicensesScreen(onBack = navController::popBackStack) }
+            composable(AUTH_ROUTE) { AuthRoute(onClose = { navController.close(AUTH_ROUTE) }) }
+            composable(NEW_PASSWORD_ROUTE) {
+                NewPasswordRoute(onClose = { navController.close(NEW_PASSWORD_ROUTE) })
+            }
+            composable(EDIT_PROFILE_ROUTE) {
+                EditProfileRoute(
+                    onBack = { navController.close(EDIT_PROFILE_ROUTE) },
+                    onDeleteAccount = { navController.navigateOnce(DELETE_ACCOUNT_ROUTE) },
+                )
+            }
+            composable(DELETE_ACCOUNT_ROUTE) {
+                DeleteAccountRoute(
+                    onBack = navController::popBackStack,
+                    onDeleted = { navController.close(EDIT_PROFILE_ROUTE) },
+                )
+            }
             composable(GAME_ROUTE) { GameRoute(onBack = navController::popBackStack) }
         }
     }
+    AccountLinkDialog(
+        onNewPassword = { navController.navigateOnce(NEW_PASSWORD_ROUTE) },
+        onSignIn = { navController.navigateOnce(AUTH_ROUTE) },
+    )
 }
 
 @Composable
@@ -114,10 +152,13 @@ private fun NavHostController.navigateToTopLevel(destination: TopLevelDestinatio
     }
 }
 
-private fun NavHostController.navigateToGame(slot: GameSlot) {
-    navigate("game/${slot.name}") { launchSingleTop = true }
-}
+private fun NavHostController.navigateToGame(slot: GameSlot) = navigateOnce("game/${slot.name}")
 
-private fun NavHostController.navigateToComputerSetup() {
-    navigate(COMPUTER_SETUP_ROUTE) { launchSingleTop = true }
+private fun NavHostController.navigateToComputerSetup() = navigateOnce(COMPUTER_SETUP_ROUTE)
+
+private fun NavHostController.navigateOnce(route: String) = navigate(route) { launchSingleTop = true }
+
+/** Ekranı üstündekilerle birlikte kapatır; zaten kapanmışsa alttaki ekrana dokunmaz. */
+private fun NavHostController.close(route: String) {
+    popBackStack(route, inclusive = true)
 }

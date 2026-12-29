@@ -34,19 +34,28 @@ import com.chessarenaplus.app.core.designsystem.theme.ClubGreen
 import com.chessarenaplus.app.core.designsystem.theme.Cream
 import com.chessarenaplus.app.core.designsystem.theme.Gold
 import com.chessarenaplus.app.core.navigation.TopLevelDestination
+import com.chessarenaplus.app.domain.model.AccountState
 import com.chessarenaplus.app.domain.model.BoardPosition
 import com.chessarenaplus.app.domain.model.OpeningId
+import com.chessarenaplus.app.feature.account.AccountRow
+import com.chessarenaplus.app.feature.account.AccountViewModel
 
 @Composable
 fun HomeRoute(
     onNavigate: (TopLevelDestination) -> Unit,
     onPlayLocalGame: () -> Unit,
     onPlayComputer: () -> Unit,
+    onSignIn: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
+    accountViewModel: AccountViewModel = hiltViewModel(),
 ) {
+    val account by accountViewModel.state.collectAsStateWithLifecycle()
+    val photo by accountViewModel.photo.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
-    HomeScreen(uiState, onNavigate, onPlayLocalGame, onPlayComputer)
+    HomeScreen(uiState, onNavigate, onPlayLocalGame, onPlayComputer) {
+        AccountRow(account, photo, onSignIn, onOpenProfile = { onNavigate(TopLevelDestination.PROFILE) })
+    }
 }
 
 @Composable
@@ -55,6 +64,7 @@ fun HomeScreen(
     onNavigate: (TopLevelDestination) -> Unit,
     onPlayLocalGame: () -> Unit,
     onPlayComputer: () -> Unit,
+    accountRow: @Composable () -> Unit,
 ) {
     ScreenColumn {
         Text(
@@ -62,6 +72,7 @@ fun HomeScreen(
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
+        accountRow()
         OpeningCard(uiState.opening)
 
         SectionTitle(stringResource(R.string.home_play_title), Modifier.padding(top = 12.dp))
@@ -171,6 +182,7 @@ private fun HomeScreenPreview() {
             onNavigate = {},
             onPlayLocalGame = {},
             onPlayComputer = {},
+            accountRow = { AccountRow(AccountState.Guest, null, {}, {}) },
         )
     }
 }

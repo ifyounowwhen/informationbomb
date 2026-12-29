@@ -1,7 +1,11 @@
 # Chess Arena Plus – Veritabanı Tasarımı
 
-Durum: tasarım. Henüz Supabase projesi veya migration yoktur. SQL parçaları yön gösterir; kesin hâli
-migration dosyalarında oluşacaktır.
+Durum: hesap ve profil bölümü [migration](supabase/migrations/20261229000000_accounts.sql) olarak
+yazılmıştır, geri kalanı tasarımdır. Kurulum adımları [supabase/KURULUM.md](supabase/KURULUM.md) içindedir.
+
+Aşağıda `profiles` diye geçen tablonun canlı projedeki adı `"User Profiles"`, avatar sütununun adı
+`"Avatar_url"`'dir; ikisi de tırnakla yazılır. Şu an yalnızca `id`, `username`, `"Avatar_url"` ve
+`created_at` sütunları vardır. Arkadaşlık ve sıralama gelene kadar oyuncu yalnızca kendi profilini okur.
 
 ## 1. İlkeler
 
@@ -128,5 +132,8 @@ yöntem hileyi zorlaştırır ama tamamen önlemez. XP'nin ELO'dan ayrı olması
 
 ## 7. Hesap silme
 
-Profil anonimleştirilir (kullanıcı adı ve avatar silinir); rakiplerin oyun geçmişi bozulmasın diye
-oyun kayıtları kalır. `auth.users` silineceği için `profiles.id` yabancı anahtarı buna göre kurulmalıdır.
+`delete-account` Edge Function oturumu ve şifreyi doğrular; avatar dosyalarını, profil satırını ve
+`auth.users` kaydını siler. Telefondaki oyunlar hesaba bağlı olmadığı için kalır.
+
+Canlı oyun geldiğinde rakiplerin oyun geçmişi bozulmasın diye oyun kayıtları kalmalı, oyuncu kimliği
+anonimleştirilmelidir; oyun tablolarının yabancı anahtarları buna göre kurulacaktır.

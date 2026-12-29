@@ -1,0 +1,33 @@
+name: Chess Arena Plus
+
+on:
+  push:
+    branches: [main]
+    paths: ["chess-arena-plus/**", ".github/workflows/chess-arena-plus.yml"]
+  pull_request:
+    paths: ["chess-arena-plus/**", ".github/workflows/chess-arena-plus.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: chess-arena-plus
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: NDK ve CMake
+        run: |
+          ndk=$(sed -n 's/^ndk = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+          cmake=$(sed -n 's/^cmake = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" "cmake;$cmake" > /dev/null
+      - name: Test, lint ve yayın derlemesi
+        run: ./gradlew testDebugUnitTest lintDebug assembleRelease --console=plain
