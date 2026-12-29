@@ -32,7 +32,7 @@ class FakeAccountServer : AuthRepository, ProfileRepository {
     val current = MutableStateFlow<AuthSession?>(AuthSession.SignedOut)
     override val session = current.filterNotNull()
 
-    fun addUser(id: String, email: String, username: String, password: String = "sifre-12345", confirmed: Boolean = true) {
+    fun addUser(id: String, email: String, username: String, password: String = "Sifre-123456", confirmed: Boolean = true) {
         users[id] = User(email, password, Profile(username, null), confirmed)
     }
 

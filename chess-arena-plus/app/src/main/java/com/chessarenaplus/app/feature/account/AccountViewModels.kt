@@ -69,7 +69,7 @@ class EditProfileViewModel @Inject constructor(private val account: AccountManag
 @HiltViewModel
 class NewPasswordViewModel @Inject constructor(private val auth: AuthRepository) : AccountActionViewModel() {
     fun save(password: String) = run(
-        problem = AccountError.PASSWORD_TOO_SHORT.takeIf { password.length < AccountRules.MIN_PASSWORD_LENGTH },
+        problem = AccountError.PASSWORD_INVALID.takeUnless { AccountRules.isValidPassword(password) },
     ) { auth.updatePassword(password) }
 }
 

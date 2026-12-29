@@ -27,13 +27,21 @@ sealed interface Avatar {
 }
 
 object AccountRules {
-    const val MIN_PASSWORD_LENGTH = 8
+    private const val MIN_PASSWORD_LENGTH = 12
+    private const val PASSWORD_SYMBOLS = "!@#\$%^&*()_+-=[]{};'\\:\"|<>?,./`~"
     const val MAX_USERNAME_LENGTH = 20
     private val username = Regex("[A-Za-z0-9_]{3,$MAX_USERNAME_LENGTH}")
     private val email = Regex("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")
 
     /** Veritabanındaki user_profiles_username_format kuralıyla aynıdır. */
     fun isValidUsername(value: String) = username.matches(value)
+
+    /** Supabase panelindeki şifre kuralıyla aynıdır; orada değişirse burada da değişmelidir. */
+    fun isValidPassword(value: String) = value.length >= MIN_PASSWORD_LENGTH &&
+        value.any { it in 'a'..'z' } &&
+        value.any { it in 'A'..'Z' } &&
+        value.any { it in '0'..'9' } &&
+        value.any { it in PASSWORD_SYMBOLS }
 
     fun isValidEmail(value: String) = email.matches(value)
 }
@@ -48,7 +56,7 @@ enum class AccountError {
     EMAIL_NOT_CONFIRMED,
     EMAIL_INVALID,
     EMAIL_NOT_ALLOWED,
-    PASSWORD_TOO_SHORT,
+    PASSWORD_INVALID,
     PASSWORD_WEAK,
     PASSWORD_SAME,
     USERNAME_INVALID,

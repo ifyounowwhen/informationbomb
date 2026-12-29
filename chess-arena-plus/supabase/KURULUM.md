@@ -49,6 +49,12 @@ Supabase ekibinizdeki adreslere ulaşır. Denemeyi Supabase'e kayıtlı e-postan
 Uygulamayı başkalarına açmadan önce **Authentication → Emails → SMTP Settings** bölümünden kendi SMTP
 servisinizi bağlamanız gerekir. E-posta metinleri aynı yerdeki şablonlardan Türkçeleştirilir.
 
+## Şifre kuralı
+
+Uygulama, panelde seçili kuralı bekler (**Authentication → Sign In / Providers → Email**): en az 12
+karakter; küçük harf, büyük harf, rakam ve sembol. Panelde değiştirirseniz `AccountRules.isValidPassword`
+ve ilgili metinler de değişmelidir.
+
 ## Güvenlik özeti
 
 | Kural | Nerede uygulanır |

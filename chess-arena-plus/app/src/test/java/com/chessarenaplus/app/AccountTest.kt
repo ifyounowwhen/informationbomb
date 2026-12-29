@@ -61,7 +61,7 @@ class AccountTest {
         click(R.string.action_create_account)
         type(R.string.account_username, "Ali")
         type(R.string.account_email, "ali@ornek.com")
-        type(R.string.account_password, "sifre-12345")
+        type(R.string.account_password, "Sifre-123456")
         click(R.string.action_create_account)
         waitFor(R.string.check_email_title)
 
@@ -92,7 +92,7 @@ class AccountTest {
         waitFor(R.string.error_invalid_credentials)
 
         composeRule.onNode(hasSetTextAction() and hasText(text(R.string.account_password)))
-            .performTextReplacement("sifre-12345")
+            .performTextReplacement("Sifre-123456")
         click(R.string.action_sign_in)
         waitForText("Ali")
         waitFor(R.string.home_opening_label)
@@ -121,7 +121,7 @@ class AccountTest {
         assertEquals(Avatar.Piece(PieceType.KNIGHT), server.users["a"]?.profile?.avatar)
 
         click(R.string.delete_account_title)
-        type(R.string.account_password, "sifre-12345")
+        type(R.string.account_password, "Sifre-123456")
         click(R.string.action_delete_account)
         waitFor(R.string.account_guest_heading)
         assertEquals(setOf("b"), server.users.keys)
@@ -137,11 +137,11 @@ class AccountTest {
 
         composeRule.onNode(hasSetTextAction()).performTextInput("kisa")
         click(R.string.action_save)
-        waitFor(R.string.error_password_too_short)
-        composeRule.onNode(hasSetTextAction()).performTextReplacement("yeni-sifre-1")
+        waitFor(R.string.error_password_invalid)
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("Yeni-sifre-1")
         click(R.string.action_save)
         waitFor(R.string.new_password_done)
-        assertEquals("yeni-sifre-1", server.users["a"]?.password)
+        assertEquals("Yeni-sifre-1", server.users["a"]?.password)
     }
 
     private fun playE4() {

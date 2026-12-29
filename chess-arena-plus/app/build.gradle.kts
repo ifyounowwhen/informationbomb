@@ -19,8 +19,8 @@ android {
         applicationId = "com.chessarenaplus.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.4.1"
 
         // İkisi de herkese açık değerlerdir; yetkiyi veritabanındaki RLS kuralları belirler. Gizli anahtar
         // (service_role, sb_secret_...) buraya asla yazılmaz.

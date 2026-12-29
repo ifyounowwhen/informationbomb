@@ -108,10 +108,10 @@ class SupabaseAccountTest {
             Triple(502, "<html>", AccountError.SERVER),
         ).forEach { (status, body, expected) ->
             answer(status, body)
-            assertEquals(body, expected, errorOf { auth.signIn("ali@ornek.com", "sifre-12345") })
+            assertEquals(body, expected, errorOf { auth.signIn("ali@ornek.com", "Sifre-123456") })
         }
         offline = true
-        assertEquals(AccountError.NO_CONNECTION, errorOf { auth.signIn("ali@ornek.com", "sifre-12345") })
+        assertEquals(AccountError.NO_CONNECTION, errorOf { auth.signIn("ali@ornek.com", "Sifre-123456") })
     }
 
     @Test
@@ -188,7 +188,7 @@ class SupabaseAccountTest {
         assertEquals(AuthSession.Active("a", "ali@ornek.com"), auth.session.first())
 
         answer(200, """{"code":"deleted"}""")
-        auth.deleteAccount("sifre-12345")
+        auth.deleteAccount("Sifre-123456")
         assertEquals("/functions/v1/delete-account", requests.last().url.encodedPath)
         assertEquals(AuthSession.SignedOut, auth.session.first())
     }

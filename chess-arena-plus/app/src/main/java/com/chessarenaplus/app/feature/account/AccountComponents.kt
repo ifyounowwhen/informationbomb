@@ -203,7 +203,7 @@ internal val AccountError.text: Int
         AccountError.EMAIL_NOT_CONFIRMED -> R.string.error_email_not_confirmed
         AccountError.EMAIL_INVALID -> R.string.error_email_invalid
         AccountError.EMAIL_NOT_ALLOWED -> R.string.error_email_not_allowed
-        AccountError.PASSWORD_TOO_SHORT -> R.string.error_password_too_short
+        AccountError.PASSWORD_INVALID -> R.string.error_password_invalid
         AccountError.PASSWORD_WEAK -> R.string.error_password_weak
         AccountError.PASSWORD_SAME -> R.string.error_password_same
         AccountError.USERNAME_INVALID -> R.string.error_username_invalid

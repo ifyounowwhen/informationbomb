@@ -30,7 +30,7 @@ class AuthViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun fill(email: String = "ali@ornek.com", username: String = "Ali", password: String = "sifre-12345") {
+    private fun fill(email: String = "ali@ornek.com", username: String = "Ali", password: String = "Sifre-123456") {
         viewModel.onEmailChange(email)
         viewModel.onUsernameChange(username)
         viewModel.onPasswordChange(password)
@@ -44,7 +44,11 @@ class AuthViewModelTest {
             { fill(email = "ali") } to AccountError.EMAIL_INVALID,
             { fill(username = "a") } to AccountError.USERNAME_INVALID,
             { fill(username = "Çağrı") } to AccountError.USERNAME_INVALID,
-            { fill(password = "1234567") } to AccountError.PASSWORD_TOO_SHORT,
+            { fill(password = "Sifre-12345") } to AccountError.PASSWORD_INVALID,
+            { fill(password = "sifre-123456") } to AccountError.PASSWORD_INVALID,
+            { fill(password = "SIFRE-123456") } to AccountError.PASSWORD_INVALID,
+            { fill(password = "Sifre-abcdef") } to AccountError.PASSWORD_INVALID,
+            { fill(password = "Sifre1234567") } to AccountError.PASSWORD_INVALID,
         ).forEach { (input, expected) ->
             input()
             viewModel.submit()
@@ -96,7 +100,7 @@ class AuthViewModelTest {
         assertEquals(AccountError.INVALID_CREDENTIALS, state.error)
         assertFalse(state.busy)
 
-        viewModel.onPasswordChange("sifre-12345")
+        viewModel.onPasswordChange("Sifre-123456")
         assertEquals(null, state.error)
         viewModel.submit()
         assertEquals(AuthSession.Active("a", "ali@ornek.com"), server.current.value)
@@ -111,6 +115,6 @@ class AuthViewModelTest {
 
         val restored = AuthViewModel(server, server, savedState).uiState.value
         assertEquals(AuthUiState(mode = AuthMode.RESET_SENT, email = "ali@ornek.com"), restored)
-        assertFalse(savedState.keys().any { savedState.get<Any>(it) == "sifre-12345" })
+        assertFalse(savedState.keys().any { savedState.get<Any>(it) == "Sifre-123456" })
     }
 }

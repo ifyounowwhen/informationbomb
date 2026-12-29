@@ -101,7 +101,7 @@ class AuthViewModel @Inject constructor(
         mode == AuthMode.SIGN_IN && password.isEmpty() -> AccountError.INVALID_CREDENTIALS
         mode != AuthMode.SIGN_UP -> null
         !AccountRules.isValidUsername(username) -> AccountError.USERNAME_INVALID
-        password.length < AccountRules.MIN_PASSWORD_LENGTH -> AccountError.PASSWORD_TOO_SHORT
+        !AccountRules.isValidPassword(password) -> AccountError.PASSWORD_INVALID
         else -> null
     }
 
