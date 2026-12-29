@@ -27,11 +27,13 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.plugins.Auth
 import io.github.jan.supabase.postgrest.Postgrest
-
+import com.chessarenaplus.app.data.auth.SupabaseAuthRepository
+import com.chessarenaplus.app.domain.repository.AuthRepository
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AppModule {
-
+@Binds
+abstract fun bindAuthRepository(implementation: SupabaseAuthRepository): AuthRepository
     @Binds
     abstract fun bindOpeningRepository(implementation: LocalOpeningRepository): OpeningRepository
 
