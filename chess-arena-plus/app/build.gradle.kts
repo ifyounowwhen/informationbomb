@@ -121,6 +121,10 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.kotlinx.coroutines.android)
+    implementation(platform(libs.supabase.bom))
+implementation(libs.supabase.auth)
+implementation(libs.supabase.postgrest)
+implementation(libs.ktor.client.android)
 
     implementation(libs.chessgame)
 
