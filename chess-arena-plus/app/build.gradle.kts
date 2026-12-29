@@ -2,6 +2,7 @@ plugins {
     // AGP 9 Kotlin desteğini kendi içinde getirir; ayrı kotlin-android eklentisi gerekmez.
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
