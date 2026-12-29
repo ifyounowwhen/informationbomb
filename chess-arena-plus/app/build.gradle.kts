@@ -70,8 +70,9 @@ android {
     }
 
     buildFeatures {
-        compose = true
-    }
+    compose = true
+    buildConfig = true
+}
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
