@@ -47,7 +47,22 @@ kapatılırsa fonksiyon çalışmaz.
 Supabase'in yerleşik e-posta servisi yalnızca deneme içindir: saatte birkaç e-posta gönderir ve yalnızca
 Supabase ekibinizdeki adreslere ulaşır. Denemeyi Supabase'e kayıtlı e-postanızla yapabilirsiniz.
 Uygulamayı başkalarına açmadan önce **Authentication → Emails → SMTP Settings** bölümünden kendi SMTP
-servisinizi bağlamanız gerekir. E-posta metinleri aynı yerdeki şablonlardan Türkçeleştirilir.
+servisinizi bağlamanız gerekir.
+
+SMTP ayarlarında **Sender name** alanına `Chess Arena Plus` yazın. Gönderen adı ve adresi yalnızca bu
+bölümden değişir; yerleşik servis Supabase'in kendi adını ve adresini kullanır.
+
+E-posta metinleri **Authentication → Emails → Templates** altındadır:
+
+| Şablon | Konu | Gövde |
+|---|---|---|
+| Confirm signup | `Chess Arena Plus – E-posta Adresinizi Doğrulayın` | `templates/confirmation.html` |
+| Reset password | `Chess Arena Plus – Şifre Sıfırlama Talebi` | `templates/recovery.html` |
+
+`{{ .ConfirmationURL }}` ifadelerini değiştirmeyin: doğrulama bağlantısı, token ve uygulamaya dönüş adresi
+bunun içindedir. Metindeki "1 saat", paneldeki bağlantı süresidir (3600 saniye); süre değişirse metin de
+değişmelidir. 3 Haziran 2026'dan sonra açılan ücretsiz projelerde şablonlar ancak SMTP bağlandıktan sonra
+düzenlenebilir.
 
 ## Şifre kuralı
 
